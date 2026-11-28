@@ -555,41 +555,73 @@ if outFile == nil {
 		backToMenuBtn2,
 	)
 
-	textEditor := widget.NewMultiLineEntry()
+textEditor := widget.NewMultiLineEntry()
 textEditor.SetPlaceHolder("Введите или вставьте текст...")
 textEditor.Wrapping = fyne.TextWrapWord
 
+// Новая кнопка для импорта текста из файла
+btnImportText := widget.NewButton("Импортировать файл", func() {
+	fileDialog := dialog.NewFileOpen(func(reader fyne.URIReadCloser, err error) {
+		if err != nil {
+			dialog.ShowError(err, myWindow)
+			return
+		}
+		if reader == nil {
+			return
+		}
+		defer reader.Close() // Обязательно закрываем файл после чтения
+
+		data, readErr := io.ReadAll(reader)
+		if readErr != nil {
+			dialog.ShowError(readErr, myWindow)
+			return
+		}
+
+		// Заполняем текстовое поле содержимым файла
+		textEditor.SetText(string(data))
+	}, myWindow)
+
+	fileDialog.SetFilter(storage.NewExtensionFileFilter([]string{".txt"}))
+	fileDialog.Show()
+})
+
 btnDownloadText := widget.NewButton("Скачать файл", func() {
-    saveDialog := dialog.NewFileSave(func(file fyne.URIWriteCloser, err error) {
+	saveDialog := dialog.NewFileSave(func(file fyne.URIWriteCloser, err error) {
+		if err != nil {
+			dialog.ShowError(err, myWindow)
+			return
+		}
 		if file == nil {
-            return
-        }
-
-        _, writeErr := file.Write([]byte(textEditor.Text))
-        closeErr := file.Close()
-
-        if writeErr != nil {
-            return
-        }
-
-        if closeErr != nil {
-            return
-        }
-    }, myWindow)
-
-    saveDialog.SetFileName("TxtData.txt")
-    saveDialog.Show()
+			return
+		}
+		_, writeErr := file.Write([]byte(textEditor.Text))
+		closeErr := file.Close()
+		if writeErr != nil {
+			dialog.ShowError(writeErr, myWindow)
+			return
+		}
+		if closeErr != nil {
+			dialog.ShowError(closeErr, myWindow)
+			return
+		}
+	}, myWindow)
+	saveDialog.SetFileName("TxtData.txt")
+	saveDialog.Show()
 })
-	
+
 backToMenuBtn3 := widget.NewButton("Назад в меню", func() {
-		showMenu()
+	showMenu()
 })
+
+// Размещаем обе кнопки рядом в нижней панели через container.NewHBox или NewGridWithColumns
+bottomButtons := container.NewGridWithColumns(2, btnImportText, btnDownloadText)
+
 editorContent := container.NewBorder(
-    nil,
-    container.NewPadded(btnDownloadText),
-    container.NewPadded(backToMenuBtn3),
-    nil,
-    container.NewPadded(textEditor),
+	nil,
+	container.NewPadded(bottomButtons),
+	container.NewPadded(backToMenuBtn3),
+	nil,
+	container.NewPadded(textEditor),
 )
 	showMenu = func() {
 		menuTitle := widget.NewLabelWithStyle(
