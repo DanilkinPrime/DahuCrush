@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
-
+    _ "embed"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/canvas"
@@ -20,6 +20,14 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+)
+
+var settImage []byte
+
+var (
+    appBackground color.Color = color.NRGBA{R: 20, G: 20, B: 25, A: 255}
+    gradientColor color.Color = color.NRGBA{R: 255, G: 255, B: 255, A: 40}
+    gradientEnabled = true
 )
 
 func main() {
@@ -623,6 +631,51 @@ editorContent := container.NewBorder(
 	nil,
 	container.NewPadded(textEditor),
 )
+	settingsTitle := widget.NewLabelWithStyle(
+    "Settings",
+    fyne.TextAlignCenter,
+    fyne.TextStyle{Bold: true},
+)
+
+gradientToggle := widget.NewCheck("Enable gradient", func(enabled bool) {
+    gradientEnabled = enabled
+})
+gradientToggle.SetChecked(gradientEnabled)
+
+btnBackgroundColor := widget.NewButton("Change background color", func() {
+    dialog.NewColorPicker(func(c color.Color) {
+        if c != nil {
+            appBackground = c
+            myWindow.SetContent(withGradientBg(settingsContent))
+        }
+    }, "Background color", myWindow).Show()
+})
+
+btnGradientColor := widget.NewButton("Change gradient color", func() {
+    dialog.NewColorPicker(func(c color.Color) {
+        if c != nil {
+            gradientColor = c
+            myWindow.SetContent(withGradientBg(settingsContent))
+        }
+    }, "Gradient color", myWindow).Show()
+})
+
+btnSettingsBack := widget.NewButton("Back", func() {
+    showMenu()
+})
+
+settingsContent := container.NewVBox(
+    settingsTitle,
+    gradientToggle,
+    btnBackgroundColor,
+    btnGradientColor,
+    btnSettingsBack,
+)
+	settingsButton := widget.NewButton("", func() {
+    myWindow.SetContent(withGradientBg(settingsContent))
+})
+
+settingsButton.SetIcon(fyne.NewStaticResource("sett.png", settImage))
 	showMenu = func() {
 		menuTitle := widget.NewLabelWithStyle(
 			"DahuCrush",
@@ -639,14 +692,20 @@ editorContent := container.NewBorder(
 		btnTextEditor := widget.NewButton("3. Редактор текста", func() {
             myWindow.SetContent(withGradientBg(editorContent))
         })
-		menuLayout := container.NewVBox(
-			menuTitle,
-			layout.NewSpacer(),
-			btnCrash,
-			btnScan,
-			btnTextEditor,
-			layout.NewSpacer(),
-		)
+		menuHeader := container.NewHBox(
+    menuTitle,
+    layout.NewSpacer(),
+    settingsButton,
+)
+
+menuLayout := container.NewVBox(
+    menuHeader,
+    layout.NewSpacer(),
+    btnCrash,
+    btnScan,
+    btnTextEditor,
+    layout.NewSpacer(),
+)
 		myWindow.SetContent(withGradientBg(menuLayout))
 	}
 	showMenu()
@@ -655,13 +714,22 @@ editorContent := container.NewBorder(
 }
 
 func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
-	bottomWhiteGlow := canvas.NewLinearGradient(
-		color.Transparent,
-		color.NRGBA{R: 255, G: 255, B: 255, A: 51}, // 80% прозрачности (20% белого)
-		0.0,
-	)
+    bg := canvas.NewRectangle(appBackground)
 
-	return container.NewStack(bottomWhiteGlow, container.NewPadded(content))
+    objects := []fyne.CanvasObject{bg}
+
+    if gradientEnabled {
+        gradient := canvas.NewLinearGradient(
+            color.Transparent,
+            gradientColor,
+            0,
+        )
+        objects = append(objects, gradient)
+    }
+
+    objects = append(objects, container.NewPadded(content))
+
+    return container.NewStack(objects...)
 }
 
 func appendLog(entry *widget.Entry, text string) {
