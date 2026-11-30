@@ -637,41 +637,44 @@ editorContent := container.NewBorder(
     fyne.TextStyle{Bold: true},
 )
 
+var settingsContent fyne.CanvasObject
+
 gradientToggle := widget.NewCheck("Enable gradient", func(enabled bool) {
     gradientEnabled = enabled
+    myWindow.SetContent(withGradientBg(settingsContent))
 })
 gradientToggle.SetChecked(gradientEnabled)
 
 btnBackgroundColor := widget.NewButton("Change background color", func() {
-    dialog.NewColorPicker(func(c color.Color) {
+    dialog.NewColorPicker("Background color", "Select background color", func(c color.Color) {
         if c != nil {
             appBackground = c
             myWindow.SetContent(withGradientBg(settingsContent))
         }
-    }, "Background color", myWindow).Show()
+    }, myWindow).Show()
 })
 
 btnGradientColor := widget.NewButton("Change gradient color", func() {
-    dialog.NewColorPicker(func(c color.Color) {
+    dialog.NewColorPicker("Gradient color", "Select gradient color", func(c color.Color) {
         if c != nil {
             gradientColor = c
             myWindow.SetContent(withGradientBg(settingsContent))
         }
-    }, "Gradient color", myWindow).Show()
+    }, myWindow).Show()
 })
 
 btnSettingsBack := widget.NewButton("Back", func() {
     showMenu()
 })
 
-settingsContent := container.NewVBox(
+settingsContent = container.NewVBox(
     settingsTitle,
     gradientToggle,
     btnBackgroundColor,
     btnGradientColor,
     btnSettingsBack,
 )
-	settingsButton := widget.NewButton("", func() {
+settingsButton := widget.NewButton("", func() {
     myWindow.SetContent(withGradientBg(settingsContent))
 })
 
