@@ -719,21 +719,10 @@ menuLayout := container.NewVBox(
 
 func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
     bg := canvas.NewRectangle(appBackground)
-
-    objects := []fyne.CanvasObject{bg}
-
-    if gradientEnabled {
-        gradient := canvas.NewLinearGradient(
-            color.Transparent,
-            gradientColor,
-            0,
-        )
-        objects = append(objects, gradient)
-    }
-
-    objects = append(objects, container.NewPadded(content))
-
-    return container.NewStack(objects...)
+    return container.NewStack(
+        bg,
+        container.NewPadded(content),
+    )
 }
 
 func appendLog(entry *widget.Entry, text string) {
