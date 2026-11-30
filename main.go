@@ -22,6 +22,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
+//go:embed sett.png
 var settImage []byte
 
 var (
