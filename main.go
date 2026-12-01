@@ -3,14 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"io"
-	"net"
-	"image/color"
-	"strconv"
-	"strings"
-	"sync/atomic"
-	"time"
-    _ "embed"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/canvas"
@@ -20,21 +12,31 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"image/color"
+	"io"
+	"net"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
 )
 
-//go:embed sett.png
-var settImage []byte
-
 var (
-    appBackground color.Color = color.NRGBA{R: 20, G: 20, B: 25, A: 255}
-    gradientColor color.Color = color.NRGBA{R: 255, G: 255, B: 255, A: 40}
-    gradientEnabled = true
+	appBackground   color.Color = color.NRGBA{R: 20, G: 20, B: 25, A: 255}
+	gradientColor   color.Color = color.NRGBA{R: 255, G: 255, B: 255, A: 40}
+	gradientEnabled             = true
 )
 
 func main() {
 	myApp := app.New()
 	myApp.Settings().SetTheme(theme.DarkTheme())
 	myWindow := myApp.NewWindow("Android IronScan GUI")
+
+	var currentContent fyne.CanvasObject
+	setPage := func(content fyne.CanvasObject) {
+		currentContent = content
+		myWindow.SetContent(withGradientBg(content))
+	}
 
 	var showMenu func()
 	titleLabel := widget.NewLabelWithStyle("Скан префиксов из айпи", fyne.TextAlignCenter, fyne.TextStyle{Bold: true})
@@ -96,7 +98,7 @@ func main() {
 
 	var btnStartIPScan *widget.Button
 	btnStartIPScan = widget.NewButton("Запуск Сканирования", nil)
-		btnStartIPScan.OnTapped = func() {
+	btnStartIPScan.OnTapped = func() {
 		// 1. Если сканирование уже идет — отменяем его
 		if isIPScanning {
 			if cancelIPScan != nil {
@@ -412,24 +414,22 @@ func main() {
 		isCloudScanning = true
 		btnStartCloudScan.SetText("Остановить Скан")
 
-
 		isFileWithSerials := len(sampleSerial) >= 13
 		if isFileWithSerials {
 			defaultP2PFile := fmt.Sprintf("crushed.txt")
 			saveP2PDialog := dialog.NewFileSave(func(outFile fyne.URIWriteCloser, err error) {
 				if err != nil {
-	crashStatus.SetText("Ошибка: " + err.Error())
-	isCloudScanning = false
-	btnStartCloudScan.SetText("Запустить Скан")
-	return
-}
-if outFile == nil {
-	crashStatus.SetText("Сохранение отменено")
-	isCloudScanning = false
-	btnStartCloudScan.SetText("Запустить Скан")
-	return
-}
-
+					crashStatus.SetText("Ошибка: " + err.Error())
+					isCloudScanning = false
+					btnStartCloudScan.SetText("Запустить Скан")
+					return
+				}
+				if outFile == nil {
+					crashStatus.SetText("Сохранение отменено")
+					isCloudScanning = false
+					btnStartCloudScan.SetText("Запустить Скан")
+					return
+				}
 
 				crashStatus.SetText("Крушим камеры")
 				crashLog.SetText("Файл имеет серийники\n")
@@ -458,24 +458,23 @@ if outFile == nil {
 					vulnerableCount := 0
 					var currentIdx int64 = 0
 					for res := range moduleChan {
-	idx := atomic.AddInt64(&currentIdx, 1)
-	if res.Vulnerable {
-		vulnerableCount++
-		statusText := fmt.Sprintf("[%s] Serial: %s | %s", res.Status, res.Serial, res.Details)
-		appendLog(crashLog, statusText)
-		saveLine := fmt.Sprintf("%s;%s;%s\n", res.Serial, res.Status, res.Details)
-		_, _ = out.Write([]byte(saveLine))
-	}
-	if idx%10 == 0 || int(idx) == totalValidLines {
-		pct := (float64(idx) / float64(totalValidLines)) * 100
-		vCount := vulnerableCount
-		fyne.Do(func() {
-			crashStatus.SetText(fmt.Sprintf("Прогресс: %.2f%% (%d / %d) | Найдено: %d",
-				pct, idx, totalValidLines, vCount))
-		})
-	}
-}
-
+						idx := atomic.AddInt64(&currentIdx, 1)
+						if res.Vulnerable {
+							vulnerableCount++
+							statusText := fmt.Sprintf("[%s] Serial: %s | %s", res.Status, res.Serial, res.Details)
+							appendLog(crashLog, statusText)
+							saveLine := fmt.Sprintf("%s;%s;%s\n", res.Serial, res.Status, res.Details)
+							_, _ = out.Write([]byte(saveLine))
+						}
+						if idx%10 == 0 || int(idx) == totalValidLines {
+							pct := (float64(idx) / float64(totalValidLines)) * 100
+							vCount := vulnerableCount
+							fyne.Do(func() {
+								crashStatus.SetText(fmt.Sprintf("Прогресс: %.2f%% (%d / %d) | Найдено: %d",
+									pct, idx, totalValidLines, vCount))
+							})
+						}
+					}
 
 					if ctx.Err() == context.Canceled {
 						crashStatus.SetText("Остановлено пользователем")
@@ -564,122 +563,133 @@ if outFile == nil {
 		backToMenuBtn2,
 	)
 
-textEditor := widget.NewMultiLineEntry()
-textEditor.SetPlaceHolder("Введите или вставьте текст...")
-textEditor.Wrapping = fyne.TextWrapWord
+	textEditor := widget.NewMultiLineEntry()
+	textEditor.SetPlaceHolder("Введите или вставьте текст...")
+	textEditor.Wrapping = fyne.TextWrapWord
 
-// Новая кнопка для импорта текста из файла
-btnImportText := widget.NewButton("Импортировать файл", func() {
-	fileDialog := dialog.NewFileOpen(func(reader fyne.URIReadCloser, err error) {
-		if err != nil {
-			dialog.ShowError(err, myWindow)
-			return
-		}
-		if reader == nil {
-			return
-		}
-		defer reader.Close() // Обязательно закрываем файл после чтения
+	// Новая кнопка для импорта текста из файла
+	btnImportText := widget.NewButton("Импортировать файл", func() {
+		fileDialog := dialog.NewFileOpen(func(reader fyne.URIReadCloser, err error) {
+			if err != nil {
+				dialog.ShowError(err, myWindow)
+				return
+			}
+			if reader == nil {
+				return
+			}
+			defer reader.Close() // Обязательно закрываем файл после чтения
 
-		data, readErr := io.ReadAll(reader)
-		if readErr != nil {
-			dialog.ShowError(readErr, myWindow)
-			return
-		}
+			data, readErr := io.ReadAll(reader)
+			if readErr != nil {
+				dialog.ShowError(readErr, myWindow)
+				return
+			}
 
-		// Заполняем текстовое поле содержимым файла
-		textEditor.SetText(string(data))
-	}, myWindow)
+			// Заполняем текстовое поле содержимым файла
+			textEditor.SetText(string(data))
+		}, myWindow)
 
-	fileDialog.SetFilter(storage.NewExtensionFileFilter([]string{".txt"}))
-	fileDialog.Show()
-})
+		fileDialog.SetFilter(storage.NewExtensionFileFilter([]string{".txt"}))
+		fileDialog.Show()
+	})
 
-btnDownloadText := widget.NewButton("Скачать файл", func() {
-	saveDialog := dialog.NewFileSave(func(file fyne.URIWriteCloser, err error) {
-		if err != nil {
-			dialog.ShowError(err, myWindow)
-			return
-		}
-		if file == nil {
-			return
-		}
-		_, writeErr := file.Write([]byte(textEditor.Text))
-		closeErr := file.Close()
-		if writeErr != nil {
-			dialog.ShowError(writeErr, myWindow)
-			return
-		}
-		if closeErr != nil {
-			dialog.ShowError(closeErr, myWindow)
-			return
-		}
-	}, myWindow)
-	saveDialog.SetFileName("TxtData.txt")
-	saveDialog.Show()
-})
+	btnDownloadText := widget.NewButton("Скачать файл", func() {
+		saveDialog := dialog.NewFileSave(func(file fyne.URIWriteCloser, err error) {
+			if err != nil {
+				dialog.ShowError(err, myWindow)
+				return
+			}
+			if file == nil {
+				return
+			}
+			_, writeErr := file.Write([]byte(textEditor.Text))
+			closeErr := file.Close()
+			if writeErr != nil {
+				dialog.ShowError(writeErr, myWindow)
+				return
+			}
+			if closeErr != nil {
+				dialog.ShowError(closeErr, myWindow)
+				return
+			}
+		}, myWindow)
+		saveDialog.SetFileName("TxtData.txt")
+		saveDialog.Show()
+	})
 
-backToMenuBtn3 := widget.NewButton("Назад в меню", func() {
-	showMenu()
-})
+	backToMenuBtn3 := widget.NewButton("Назад в меню", func() {
+		showMenu()
+	})
 
-// Размещаем обе кнопки рядом в нижней панели через container.NewHBox или NewGridWithColumns
-bottomButtons := container.NewGridWithColumns(2, btnImportText, btnDownloadText)
+	// Размещаем обе кнопки рядом в нижней панели через container.NewHBox или NewGridWithColumns
+	bottomButtons := container.NewGridWithColumns(2, btnImportText, btnDownloadText)
 
-editorContent := container.NewBorder(
-	nil,
-	container.NewPadded(bottomButtons),
-	container.NewPadded(backToMenuBtn3),
-	nil,
-	container.NewPadded(textEditor),
-)
+	editorContent := container.NewBorder(
+		nil,
+		container.NewPadded(bottomButtons),
+		container.NewPadded(backToMenuBtn3),
+		nil,
+		container.NewPadded(textEditor),
+	)
+
 	settingsTitle := widget.NewLabelWithStyle(
-    "Settings",
-    fyne.TextAlignCenter,
-    fyne.TextStyle{Bold: true},
-)
+		"Settings",
+		fyne.TextAlignCenter,
+		fyne.TextStyle{Bold: true},
+	)
 
-var settingsContent fyne.CanvasObject
+	var settingsContent fyne.CanvasObject
 
-gradientToggle := widget.NewCheck("Enable gradient", func(enabled bool) {
-    gradientEnabled = enabled
-    myWindow.SetContent(withGradientBg(settingsContent))
-})
-gradientToggle.SetChecked(gradientEnabled)
+	// Build the settings page before attaching callbacks that can refresh it.
+	gradientToggle := widget.NewCheck("Enable gradient", func(enabled bool) {
+		gradientEnabled = enabled
+		if currentContent != nil {
+			setPage(currentContent)
+		}
+	})
 
-btnBackgroundColor := widget.NewButton("Change background color", func() {
-    dialog.NewColorPicker("Background color", "Select background color", func(c color.Color) {
-        if c != nil {
-            appBackground = c
-            myWindow.SetContent(withGradientBg(settingsContent))
-        }
-    }, myWindow).Show()
-})
+	btnBackgroundColor := widget.NewButton("Change background color", func() {
+		dialog.NewColorPicker("Background color", "Select background color", func(c color.Color) {
+			if c == nil {
+				return
+			}
+			appBackground = c
+			if currentContent != nil {
+				setPage(currentContent)
+			}
+		}, myWindow).Show()
+	})
 
-btnGradientColor := widget.NewButton("Change gradient color", func() {
-    dialog.NewColorPicker("Gradient color", "Select gradient color", func(c color.Color) {
-        if c != nil {
-            gradientColor = c
-            myWindow.SetContent(withGradientBg(settingsContent))
-        }
-    }, myWindow).Show()
-})
+	btnGradientColor := widget.NewButton("Change gradient color", func() {
+		dialog.NewColorPicker("Gradient color", "Select gradient color", func(c color.Color) {
+			if c == nil {
+				return
+			}
+			gradientColor = c
+			if currentContent != nil {
+				setPage(currentContent)
+			}
+		}, myWindow).Show()
+	})
 
-btnSettingsBack := widget.NewButton("Back", func() {
-    showMenu()
-})
+	btnSettingsBack := widget.NewButton("Back", func() {
+		showMenu()
+	})
 
-settingsContent = container.NewVBox(
-    settingsTitle,
-    gradientToggle,
-    btnBackgroundColor,
-    btnGradientColor,
-    btnSettingsBack,
-)
-settingsButton := widget.NewButton("", func() {
-    myWindow.SetContent(withGradientBg(settingsContent))
-})
+	settingsContent = container.NewVBox(
+		settingsTitle,
+		gradientToggle,
+		btnBackgroundColor,
+		btnGradientColor,
+		btnSettingsBack,
+	)
+	gradientToggle.SetChecked(gradientEnabled)
 
-settingsButton.SetIcon(fyne.NewStaticResource("sett.png", settImage))
+	settingsButton := widget.NewButton("", func() {
+		setPage(settingsContent)
+	})
+	settingsButton.SetIcon(theme.SettingsIcon())
+
 	showMenu = func() {
 		menuTitle := widget.NewLabelWithStyle(
 			"DahuCrush",
@@ -687,30 +697,30 @@ settingsButton.SetIcon(fyne.NewStaticResource("sett.png", settImage))
 			fyne.TextStyle{Bold: true},
 		)
 		btnCrash := widget.NewButton("1. Круш камер", func() {
-			myWindow.SetContent(withGradientBg(crashContent))
+			setPage(crashContent)
 		})
 		btnScan := widget.NewButton("2. Скан префиксов из айпи", func() {
-			myWindow.SetContent(withGradientBg(scanContent))
+			setPage(scanContent)
 		})
 
 		btnTextEditor := widget.NewButton("3. Редактор текста", func() {
-            myWindow.SetContent(withGradientBg(editorContent))
-        })
+			setPage(editorContent)
+		})
 		menuHeader := container.NewHBox(
-    menuTitle,
-    layout.NewSpacer(),
-    settingsButton,
-)
+			menuTitle,
+			layout.NewSpacer(),
+			settingsButton,
+		)
 
-menuLayout := container.NewVBox(
-    menuHeader,
-    layout.NewSpacer(),
-    btnCrash,
-    btnScan,
-    btnTextEditor,
-    layout.NewSpacer(),
-)
-		myWindow.SetContent(withGradientBg(menuLayout))
+		menuLayout := container.NewVBox(
+			menuHeader,
+			layout.NewSpacer(),
+			btnCrash,
+			btnScan,
+			btnTextEditor,
+			layout.NewSpacer(),
+		)
+		setPage(menuLayout)
 	}
 	showMenu()
 	myWindow.Resize(fyne.NewSize(450, 550))
@@ -718,11 +728,15 @@ menuLayout := container.NewVBox(
 }
 
 func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
-    bg := canvas.NewRectangle(appBackground)
-    return container.NewStack(
-        bg,
-        container.NewPadded(content),
-    )
+	if content == nil {
+		content = container.NewVBox()
+	}
+
+	bg := canvas.NewRectangle(appBackground)
+	return container.NewStack(
+		bg,
+		container.NewPadded(content),
+	)
 }
 
 func appendLog(entry *widget.Entry, text string) {
