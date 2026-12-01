@@ -12,6 +12,7 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"image"
 	"image/color"
 	"io"
 	"net"
@@ -23,7 +24,7 @@ import (
 
 var (
 	appBackground   color.Color = color.NRGBA{R: 20, G: 20, B: 25, A: 255}
-	gradientColor   color.Color = color.NRGBA{R: 255, G: 255, B: 255, A: 40}
+	gradientColor   color.Color = color.NRGBA{R: 35, G: 75, B: 125, A: 255}
 	gradientEnabled             = true
 )
 
@@ -640,35 +641,95 @@ func main() {
 
 	var settingsContent fyne.CanvasObject
 
-	// Build the settings page before attaching callbacks that can refresh it.
-	gradientToggle := widget.NewCheck("Enable gradient", func(enabled bool) {
-		gradientEnabled = enabled
+	// RGB fields for the solid background.
+	bgR := widget.NewEntry()
+	bgG := widget.NewEntry()
+	bgB := widget.NewEntry()
+	bgR.SetText("20")
+	bgG.SetText("20")
+	bgB.SetText("25")
+
+	// RGB fields for the second gradient color.
+	grR := widget.NewEntry()
+	grG := widget.NewEntry()
+	grB := widget.NewEntry()
+	grR.SetText("35")
+	grG.SetText("75")
+	grB.SetText("125")
+
+	settingsStatus := widget.NewLabel("Enter RGB values from 0 to 255.")
+
+	refreshCurrentPage := func() {
 		if currentContent != nil {
 			setPage(currentContent)
 		}
+	}
+
+	readRGB := func(rEntry, gEntry, bEntry *widget.Entry) (color.Color, error) {
+		values := []int{}
+		for _, entry := range []*widget.Entry{rEntry, gEntry, bEntry} {
+			v, err := strconv.Atoi(strings.TrimSpace(entry.Text))
+			if err != nil || v < 0 || v > 255 {
+				return nil, fmt.Errorf("RGB values must be whole numbers from 0 to 255")
+			}
+			values = append(values, v)
+		}
+		return color.NRGBA{
+			R: uint8(values[0]),
+			G: uint8(values[1]),
+			B: uint8(values[2]),
+			A: 255,
+		}, nil
+	}
+
+	gradientToggle := widget.NewCheck("Enable gradient", func(enabled bool) {
+		gradientEnabled = enabled
+		settingsStatus.SetText("Gradient updated.")
+		refreshCurrentPage()
+	})
+	gradientToggle.SetChecked(gradientEnabled)
+
+	btnApplyBackgroundRGB := widget.NewButton("Apply background RGB", func() {
+		c, err := readRGB(bgR, bgG, bgB)
+		if err != nil {
+			settingsStatus.SetText(err.Error())
+			return
+		}
+		appBackground = c
+		settingsStatus.SetText("Background RGB applied.")
+		refreshCurrentPage()
 	})
 
-	btnBackgroundColor := widget.NewButton("Change background color", func() {
+	btnApplyGradientRGB := widget.NewButton("Apply gradient RGB", func() {
+		c, err := readRGB(grR, grG, grB)
+		if err != nil {
+			settingsStatus.SetText(err.Error())
+			return
+		}
+		gradientColor = c
+		settingsStatus.SetText("Gradient RGB applied.")
+		refreshCurrentPage()
+	})
+
+	btnBackgroundColor := widget.NewButton("Choose background color", func() {
 		dialog.NewColorPicker("Background color", "Select background color", func(c color.Color) {
 			if c == nil {
 				return
 			}
 			appBackground = c
-			if currentContent != nil {
-				setPage(currentContent)
-			}
+			settingsStatus.SetText("Background color selected.")
+			refreshCurrentPage()
 		}, myWindow).Show()
 	})
 
-	btnGradientColor := widget.NewButton("Change gradient color", func() {
+	btnGradientColor := widget.NewButton("Choose gradient color", func() {
 		dialog.NewColorPicker("Gradient color", "Select gradient color", func(c color.Color) {
 			if c == nil {
 				return
 			}
 			gradientColor = c
-			if currentContent != nil {
-				setPage(currentContent)
-			}
+			settingsStatus.SetText("Gradient color selected.")
+			refreshCurrentPage()
 		}, myWindow).Show()
 	})
 
@@ -679,11 +740,18 @@ func main() {
 	settingsContent = container.NewVBox(
 		settingsTitle,
 		gradientToggle,
+		widget.NewLabel("Background color (RGB)"),
+		container.NewGridWithColumns(3, bgR, bgG, bgB),
+		btnApplyBackgroundRGB,
 		btnBackgroundColor,
+		widget.NewSeparator(),
+		widget.NewLabel("Gradient color (RGB)"),
+		container.NewGridWithColumns(3, grR, grG, grB),
+		btnApplyGradientRGB,
 		btnGradientColor,
+		settingsStatus,
 		btnSettingsBack,
 	)
-	gradientToggle.SetChecked(gradientEnabled)
 
 	settingsButton := widget.NewButton("", func() {
 		setPage(settingsContent)
@@ -732,9 +800,32 @@ func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
 		content = container.NewVBox()
 	}
 
-	bg := canvas.NewRectangle(appBackground)
+	var background fyne.CanvasObject
+	if gradientEnabled {
+		img := image.NewRGBA(image.Rect(0, 0, 2, 256))
+		start := color.NRGBAModel.Convert(appBackground).(color.NRGBA)
+		end := color.NRGBAModel.Convert(gradientColor).(color.NRGBA)
+
+		for y := 0; y < 256; y++ {
+			t := float64(y) / 255.0
+			r := uint8(float64(start.R)*(1-t) + float64(end.R)*t)
+			g := uint8(float64(start.G)*(1-t) + float64(end.G)*t)
+			b := uint8(float64(start.B)*(1-t) + float64(end.B)*t)
+			a := uint8(float64(start.A)*(1-t) + float64(end.A)*t)
+			c := color.NRGBA{R: r, G: g, B: b, A: a}
+			img.SetNRGBA(0, y, c)
+			img.SetNRGBA(1, y, c)
+		}
+
+		gradientImage := canvas.NewImageFromImage(img)
+		gradientImage.FillMode = canvas.ImageFillStretch
+		background = gradientImage
+	} else {
+		background = canvas.NewRectangle(appBackground)
+	}
+
 	return container.NewStack(
-		bg,
+		background,
 		container.NewPadded(content),
 	)
 }
