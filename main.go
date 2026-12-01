@@ -30,6 +30,22 @@ var (
 
 func main() {
 	myApp := app.New()
+	prefs := myApp.Preferences()
+	appBackground = color.NRGBA{
+    R: uint8(prefs.IntWithFallback("bg_r", 20)),
+    G: uint8(prefs.IntWithFallback("bg_g", 20)),
+    B: uint8(prefs.IntWithFallback("bg_b", 25)),
+    A: 255,
+}
+
+gradientColor = color.NRGBA{
+    R: uint8(prefs.IntWithFallback("gr_r", 35)),
+    G: uint8(prefs.IntWithFallback("gr_g", 75)),
+    B: uint8(prefs.IntWithFallback("gr_b", 125)),
+    A: 255,
+}
+
+gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	myApp.Settings().SetTheme(theme.DarkTheme())
 	myWindow := myApp.NewWindow("Android IronScan GUI")
 
@@ -657,8 +673,6 @@ func main() {
 	grG.SetText("75")
 	grB.SetText("125")
 
-	settingsStatus := widget.NewLabel("Enter RGB values from 0 to 255.")
-
 	refreshCurrentPage := func() {
 		if currentContent != nil {
 			setPage(currentContent)
@@ -682,55 +696,24 @@ func main() {
 		}, nil
 	}
 
-	gradientToggle := widget.NewCheck("Enable gradient", func(enabled bool) {
+	gradientToggle := widget.NewCheck("Включить градиент", func(enabled bool) {
 		gradientEnabled = enabled
-		settingsStatus.SetText("Gradient updated.")
 		refreshCurrentPage()
 	})
 	gradientToggle.SetChecked(gradientEnabled)
 
-	btnApplyBackgroundRGB := widget.NewButton("Apply background RGB", func() {
+	btnApplyBackgroundRGB := widget.NewButton("Поставить фон", func() {
 		c, err := readRGB(bgR, bgG, bgB)
-		if err != nil {
-			settingsStatus.SetText(err.Error())
-			return
-		}
 		appBackground = c
-		settingsStatus.SetText("Background RGB applied.")
+		saveSettings(myApp)
 		refreshCurrentPage()
 	})
 
-	btnApplyGradientRGB := widget.NewButton("Apply gradient RGB", func() {
+	btnApplyGradientRGB := widget.NewButton("Поставить градиент", func() {
 		c, err := readRGB(grR, grG, grB)
-		if err != nil {
-			settingsStatus.SetText(err.Error())
-			return
-		}
 		gradientColor = c
-		settingsStatus.SetText("Gradient RGB applied.")
+		saveSettings(myApp)
 		refreshCurrentPage()
-	})
-
-	btnBackgroundColor := widget.NewButton("Choose background color", func() {
-		dialog.NewColorPicker("Background color", "Select background color", func(c color.Color) {
-			if c == nil {
-				return
-			}
-			appBackground = c
-			settingsStatus.SetText("Background color selected.")
-			refreshCurrentPage()
-		}, myWindow).Show()
-	})
-
-	btnGradientColor := widget.NewButton("Choose gradient color", func() {
-		dialog.NewColorPicker("Gradient color", "Select gradient color", func(c color.Color) {
-			if c == nil {
-				return
-			}
-			gradientColor = c
-			settingsStatus.SetText("Gradient color selected.")
-			refreshCurrentPage()
-		}, myWindow).Show()
 	})
 
 	btnSettingsBack := widget.NewButton("Back", func() {
@@ -740,16 +723,13 @@ func main() {
 	settingsContent = container.NewVBox(
 		settingsTitle,
 		gradientToggle,
-		widget.NewLabel("Background color (RGB)"),
+		widget.NewLabel("Фон"),
 		container.NewGridWithColumns(3, bgR, bgG, bgB),
 		btnApplyBackgroundRGB,
-		btnBackgroundColor,
 		widget.NewSeparator(),
-		widget.NewLabel("Gradient color (RGB)"),
+		widget.NewLabel("Градиент"),
 		container.NewGridWithColumns(3, grR, grG, grB),
 		btnApplyGradientRGB,
-		btnGradientColor,
-		settingsStatus,
 		btnSettingsBack,
 	)
 
@@ -828,6 +808,23 @@ func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
 		background,
 		container.NewPadded(content),
 	)
+}
+
+func saveSettings(a fyne.App) {
+    prefs := a.Preferences()
+
+    bg := color.NRGBAModel.Convert(appBackground).(color.NRGBA)
+    gr := color.NRGBAModel.Convert(gradientColor).(color.NRGBA)
+
+    prefs.SetInt("bg_r", int(bg.R))
+    prefs.SetInt("bg_g", int(bg.G))
+    prefs.SetInt("bg_b", int(bg.B))
+
+    prefs.SetInt("gr_r", int(gr.R))
+    prefs.SetInt("gr_g", int(gr.G))
+    prefs.SetInt("gr_b", int(gr.B))
+
+    prefs.SetBool("gradient_enabled", gradientEnabled)
 }
 
 func appendLog(entry *widget.Entry, text string) {
