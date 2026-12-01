@@ -679,7 +679,7 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 		}
 	}
 
-	readRGB := func(rEntry, gEntry, bEntry *widget.Entry) (color.Color, error) {
+	readRGB := func(rEntry, gEntry, bEntry *widget.Entry) (color.Color) {
 		values := []int{}
 		for _, entry := range []*widget.Entry{rEntry, gEntry, bEntry} {
 			v, err := strconv.Atoi(strings.TrimSpace(entry.Text))
