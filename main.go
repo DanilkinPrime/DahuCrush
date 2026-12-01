@@ -703,14 +703,14 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	gradientToggle.SetChecked(gradientEnabled)
 
 	btnApplyBackgroundRGB := widget.NewButton("Поставить фон", func() {
-		c, err := readRGB(bgR, bgG, bgB)
+		c := readRGB(bgR, bgG, bgB)
 		appBackground = c
 		saveSettings(myApp)
 		refreshCurrentPage()
 	})
 
 	btnApplyGradientRGB := widget.NewButton("Поставить градиент", func() {
-		c, err := readRGB(grR, grG, grB)
+		c := readRGB(grR, grG, grB)
 		gradientColor = c
 		saveSettings(myApp)
 		refreshCurrentPage()
