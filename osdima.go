@@ -13,7 +13,7 @@ import (
 	"Scanner/p2p"
 )
 
-// ClearCameraWithTunnel очищает текст, подложки и квадраты через уже открытый P2P-туннель.
+// ClearCameraWithTunnel очищает текст, подложки, квадраты и сбрасывает диафрагму/экспозицию в Auto.
 func ClearCameraWithTunnel(ctx context.Context, tunnel *p2p.PTCPTunnel, login, pass string) error {
 	if tunnel == nil {
 		return fmt.Errorf("туннель не инициализирован (nil)")
@@ -61,7 +61,10 @@ func clearDHIP(ctx context.Context, tunnel *p2p.PTCPTunnel, port int, login, pas
 		return err
 	}
 
-	ctOut, vwOut := buildCleanTables(ct, vw)
+	// Запрашиваем экспозицию/диафрагму (не прерываем работу, если устройство не поддерживает таблицу)
+	exp, _ := getDHIPTable(dhip, "VideoInExposure", 12)
+
+	ctOut, vwOut, expOut := buildCleanTables(ct, vw, exp)
 	sess := dhip.Session()
 
 	calls := []any{
@@ -77,6 +80,15 @@ func clearDHIP(ctx context.Context, tunnel *p2p.PTCPTunnel, port int, login, pas
 			"id":      42,
 			"session": sess,
 		},
+	}
+
+	if len(expOut) > 0 {
+		calls = append(calls, map[string]any{
+			"method":  "configManager.setConfig",
+			"params":  map[string]any{"name": "VideoInExposure", "table": expOut, "options": []any{}},
+			"id":      43,
+			"session": sess,
+		})
 	}
 
 	r, err := dhip.Call("system.multicall", calls, 40, nil, nil)
@@ -191,7 +203,12 @@ func clearRPC2(ctx context.Context, tunnel *p2p.PTCPTunnel, login, pass string) 
 		return nil
 	}
 
-	ctOut, vwOut := buildCleanTables(getTbl("ChannelTitle", 11), getTbl("VideoWidget", 10))
+	ctOut, vwOut, expOut := buildCleanTables(
+		getTbl("ChannelTitle", 11),
+		getTbl("VideoWidget", 10),
+		getTbl("VideoInExposure", 12),
+	)
+
 	calls := []any{
 		map[string]any{
 			"method":  "configManager.setConfig",
@@ -207,6 +224,15 @@ func clearRPC2(ctx context.Context, tunnel *p2p.PTCPTunnel, login, pass string) 
 		},
 	}
 
+	if len(expOut) > 0 {
+		calls = append(calls, map[string]any{
+			"method":  "configManager.setConfig",
+			"params":  map[string]any{"name": "VideoInExposure", "table": expOut, "options": []any{}},
+			"id":      43,
+			"session": sess,
+		})
+	}
+
 	res, _, err := post("/RPC2", map[string]any{
 		"method":  "system.multicall",
 		"params":  calls,
@@ -220,7 +246,8 @@ func clearRPC2(ctx context.Context, tunnel *p2p.PTCPTunnel, login, pass string) 
 }
 
 // --- Формирование чистых таблиц ---
-func buildCleanTables(ctTable, vwTable []any) ([]any, []any) {
+func buildCleanTables(ctTable, vwTable, expTable []any) ([]any, []any, []any) {
+	// 1. Очистка имен каналов (ChannelTitle)
 	var ctOut []any
 	for _, raw := range ctTable {
 		if _, ok := raw.(map[string]any); ok {
@@ -228,6 +255,7 @@ func buildCleanTables(ctTable, vwTable []any) ([]any, []any) {
 		}
 	}
 
+	// 2. Очистка наложений на видео (VideoWidget)
 	var vwOut []any
 	for _, raw := range vwTable {
 		m, ok := raw.(map[string]any)
@@ -236,12 +264,21 @@ func buildCleanTables(ctTable, vwTable []any) ([]any, []any) {
 			continue
 		}
 
+		// Отключаем название канала
 		if w, ok := m["ChannelTitle"].(map[string]any); ok {
 			w["EncodeBlend"] = false
 			w["PreviewBlend"] = false
 			w["BackColor"] = []any{0, 0, 0, 0}
 		}
 
+		// Отключаем дату и время (если есть в конфиге)
+		if tt, ok := m["TimeTitle"].(map[string]any); ok {
+			tt["EncodeBlend"] = false
+			tt["PreviewBlend"] = false
+			tt["BackColor"] = []any{0, 0, 0, 0}
+		}
+
+		// Отключаем приватные маски (черные квадраты)
 		if covers, ok := m["Covers"].([]any); ok {
 			for _, c := range covers {
 				if cm, ok := c.(map[string]any); ok {
@@ -251,6 +288,7 @@ func buildCleanTables(ctTable, vwTable []any) ([]any, []any) {
 			}
 		}
 
+		// Отключаем пользовательские надписи
 		if ct, ok := m["CustomTitle"].([]any); ok {
 			for _, sraw := range ct {
 				if sm, ok := sraw.(map[string]any); ok {
@@ -264,5 +302,32 @@ func buildCleanTables(ctTable, vwTable []any) ([]any, []any) {
 
 		vwOut = append(vwOut, m)
 	}
-	return ctOut, vwOut
+
+	// 3. Сброс диафрагмы и экспозиции в Auto (VideoInExposure)
+	expOut := resetExposureRecursive(expTable)
+
+	return ctOut, vwOut, expOut
+}
+
+func resetExposureRecursive(items []any) []any {
+	var out []any
+	for _, raw := range items {
+		switch v := raw.(type) {
+		case []any:
+			out = append(out, resetExposureRecursive(v))
+		case map[string]any:
+			// Возвращаем режим экспозиции в Auto (0), отменяя ручные нажатия +/-
+			if _, exists := v["Mode"]; exists {
+				v["Mode"] = 0
+			}
+			// Включаем автодиафрагму (для вариофокальных/PTZ камер)
+			if _, exists := v["AutoIris"]; exists {
+				v["AutoIris"] = true
+			}
+			out = append(out, v)
+		default:
+			out = append(out, raw)
+		}
+	}
+	return out
 }
