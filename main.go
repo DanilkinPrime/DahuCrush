@@ -813,8 +813,8 @@ func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
 			b := uint8(float64(start.B)*(1-t) + float64(end.B)*t)
 			a := uint8(float64(start.A)*(1-t) + float64(end.A)*t)
 			c := color.NRGBA{R: r, G: g, B: b, A: a}
-			img.SetNRGBA(0, y, c)
-			img.SetNRGBA(1, y, c)
+			img.Set(0, y, c)
+            img.Set(1, y, c)
 		}
 
 		gradientImage := canvas.NewImageFromImage(img)
