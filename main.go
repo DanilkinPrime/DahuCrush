@@ -637,15 +637,14 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	backToMenuBtn3 := widget.NewButton("Назад в меню", func() {
 		showMenu()
 	})
-
-	// Размещаем обе кнопки рядом в нижней панели через container.NewHBox или NewGridWithColumns
-	bottomButtons := container.NewGridWithColumns(2, btnImportText, btnDownloadText)
+	
+	bottomButtons := container.NewGridWithColumns(3, backToMenuBtn3, btnImportText, btnDownloadText)
 
 	editorContent := container.NewBorder(
-		nil,
+		nil,                                
 		container.NewPadded(bottomButtons),
-		container.NewPadded(backToMenuBtn3),
-		nil,
+		nil,                                
+		nil,                                
 		container.NewPadded(textEditor),
 	)
 
