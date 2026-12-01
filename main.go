@@ -684,7 +684,12 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 		for _, entry := range []*widget.Entry{rEntry, gEntry, bEntry} {
 			v, err := strconv.Atoi(strings.TrimSpace(entry.Text))
 			if err != nil || v < 0 || v > 255 {
-				return nil, fmt.Errorf("RGB values must be whole numbers from 0 to 255")
+				return color.NRGBA{
+			R: uint8(50),
+			G: uint8(50),
+			B: uint8(50),
+			A: 255,
+		}
 			}
 			values = append(values, v)
 		}
@@ -693,7 +698,7 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 			G: uint8(values[1]),
 			B: uint8(values[2]),
 			A: 255,
-		}, nil
+		}
 	}
 
 	gradientToggle := widget.NewCheck("Включить градиент", func(enabled bool) {
