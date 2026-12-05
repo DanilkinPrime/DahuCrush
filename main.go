@@ -23,6 +23,11 @@ import (
 	"time"
 )
 
+type CameraTextConfig struct {
+    Channel string
+    Lines   []string
+}
+
 var (
 	appBackground   color.Color = color.NRGBA{R: 20, G: 20, B: 25, A: 255}
 	gradientColor   color.Color = color.NRGBA{R: 35, G: 75, B: 125, A: 255}
@@ -585,7 +590,11 @@ snapCam = widget.NewButton("Да", func() {
 					}()
 
 					reader := strings.NewReader(fileContent)
-					err := StartP2PModuleScan(ctx, reader, workers, connTimeout, moduleChan, getSnapshots, isFixCam, isTextCam)
+					cameraConfig := CameraTextConfig{
+						Channel: cameraChannelText,
+						Lines:   append([]string(nil), cameraCustomLines...),
+					}
+					err := StartP2PModuleScan(ctx, reader, workers, connTimeout, moduleChan, getSnapshots, isFixCam, isTextCam, cameraConfig)
 					if err != nil {
 						crashStatus.SetText("Ошибка модуля!")
 						appendLog(crashLog, "Прервано: "+err.Error())
