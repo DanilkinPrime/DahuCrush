@@ -550,6 +550,9 @@ snapCam = widget.NewButton("Да", func() {
 
 		isFileWithSerials := len(sampleSerial) >= 13
 		if isFileWithSerials {
+			getSnapshots := snapCam.Text == "Да"
+            isFixCam := fixCam.Text == "Да"
+            isTextCam := textCam.Text == "Да"
 			defaultP2PFile := fmt.Sprintf("crushed.txt")
 			saveP2PDialog := dialog.NewFileSave(func(outFile fyne.URIWriteCloser, err error) {
 				if err != nil {
@@ -582,7 +585,7 @@ snapCam = widget.NewButton("Да", func() {
 					}()
 
 					reader := strings.NewReader(fileContent)
-					err := StartP2PModuleScan(ctx, reader, workers, connTimeout, moduleChan)
+					err := StartP2PModuleScan(ctx, reader, workers, connTimeout, moduleChan, getSnapshots, isFixCam, isTextCam)
 					if err != nil {
 						crashStatus.SetText("Ошибка модуля!")
 						appendLog(crashLog, "Прервано: "+err.Error())
