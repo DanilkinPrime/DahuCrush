@@ -483,6 +483,14 @@ textCam = widget.NewButton("Да", func() {
         textCam.SetText("Да")
     }
 })
+	var snapCam *widget.Button
+snapCam = widget.NewButton("Да", func() {
+    if snapCam.Text == "Да" {
+        snapCam.SetText("Нет")
+    } else {
+        snapCam.SetText("Да")
+    }
+})
 	var btnStartCloudScan *widget.Button
 	btnStartCloudScan = widget.NewButton("Запустить Скан", nil)
 	btnStartCloudScan.OnTapped = func() {
@@ -682,26 +690,32 @@ textCam = widget.NewButton("Да", func() {
 		widget.NewFormItem("Воркеры (Сокеты):", cloudWorkersEntry),
 		widget.NewFormItem("Лимит RPS:", cloudRpsEntry),
 		widget.NewFormItem("Фикс каму?:", fixCam),
+		widget.NewFormItem("Снапы?:", snapCam),
 		widget.NewFormItem("Кастомний текст?:", textCam),
 		widget.NewFormItem("Исходный файл:", btnChooseCloudFile),
 	)
 	backToMenuBtn2 := widget.NewButton("Назад в меню", func() {
     showMenu()
 })
-	crashContent := container.NewVBox(
-    crashTitle,
-    cloudForm,
-    btnStartCloudScan,
-    crashStatus,
-    widget.NewSeparator(),
-    snapshotCount,
-    btnClearGallery,
+	crashContent := container.NewBorder(
+    container.NewVBox(
+        crashTitle,
+        cloudForm,
+        btnStartCloudScan,
+        crashStatus,
+        widget.NewSeparator(),
+        crashLog,
+        backToMenuBtn2,
+    ),
+    container.NewVBox(
+        widget.NewSeparator(),
+        snapshotCount,
+        btnClearGallery,
+    ),
+    nil,
+    nil,
     snapshotScroll,
-    widget.NewSeparator(),
-    crashLog,
-    backToMenuBtn2,
 )
-
 	textEditor := widget.NewMultiLineEntry()
 	textEditor.SetPlaceHolder("Введите или вставьте текст...")
 	textEditor.Wrapping = fyne.TextWrapWord
