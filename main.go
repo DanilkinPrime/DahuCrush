@@ -771,63 +771,34 @@ customTextEntry.Wrapping = fyne.TextWrapWord
 
 btnSaveCameraText := widget.NewButton("Save Camera Text", func() {
     channel := strings.TrimSpace(channelTextEntry.Text)
-    lines := strings.Split(
-        strings.ReplaceAll(customTextEntry.Text, "\r", ""),
-        "\n",
-    )
+channelRunes := []rune(channel)
 
-    if len([]rune(channel)) > 32 {
-        dialog.ShowInformation(
-            "Invalid channel",
-            "Channel title can contain maximum 32 characters.",
-            myWindow,
-        )
-        return
+if len(channelRunes) > 32 {
+    channel = string(channelRunes[:32])
+}
+
+lines := strings.Split(
+    strings.ReplaceAll(customTextEntry.Text, "\r", ""),
+    "\n",
+)
+
+if len(lines) > 5 {
+    lines = lines[:5]
+}
+
+for i, line := range lines {
+    line = strings.TrimSpace(line)
+    runes := []rune(line)
+
+    if len(runes) > 22 {
+        line = string(runes[:22])
     }
 
-    if len(lines) > 5 {
-        dialog.ShowInformation(
-            "Invalid custom text",
-            "Custom text supports maximum 5 lines.",
-            myWindow,
-        )
-        return
-    }
+    lines[i] = line
+}
 
-    for i, line := range lines {
-        line = strings.TrimSpace(line)
-        if len([]rune(line)) > 22 {
-            dialog.ShowInformation(
-                "Invalid custom text",
-                fmt.Sprintf("Line %d exceeds 22 characters.", i+1),
-                myWindow,
-            )
-            return
-        }
-        lines[i] = line
-    }
-
-    cameraChannelText = channel
-    cameraCustomLines = nil
-
-    prefs.SetString("camera_channel", cameraChannelText)
-
-    for i := 0; i < 5; i++ {
-        value := ""
-        if i < len(lines) {
-            value = lines[i]
-            if value != "" {
-                cameraCustomLines = append(cameraCustomLines, value)
-            }
-        }
-        prefs.SetString(fmt.Sprintf("camera_custom_%d", i), value)
-    }
-
-    dialog.ShowInformation(
-        "Saved",
-        "Camera text settings saved.",
-        myWindow,
-    )
+    channelTextEntry.SetText(channel)
+	customTextEntry.SetText(strings.Join(lines, "\n"))
 })
 	btnSettingsBack := widget.NewButton("Back", func() {
 		showMenu()
