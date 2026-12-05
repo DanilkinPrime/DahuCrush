@@ -13,11 +13,6 @@ import (
 	"Scanner/p2p"
 )
 
-type CameraTextConfig struct {
-	Channel string
-	Lines   []string
-}
-
 // ClearCameraWithTunnel очищает текст, подложки и квадраты через уже открытый P2P-туннель.
 func ClearCameraWithTunnel(ctx context.Context, tunnel *p2p.PTCPTunnel, login, pass string) error {
 	if tunnel == nil {
