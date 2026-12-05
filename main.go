@@ -769,36 +769,57 @@ customTextEntry.SetPlaceHolder(
 customTextEntry.SetText(strings.Join(cameraCustomLines, "\n"))
 customTextEntry.Wrapping = fyne.TextWrapWord
 
+
 btnSaveCameraText := widget.NewButton("Save Camera Text", func() {
     channel := strings.TrimSpace(channelTextEntry.Text)
-channelRunes := []rune(channel)
+    channelRunes := []rune(channel)
 
-if len(channelRunes) > 32 {
-    channel = string(channelRunes[:32])
-}
-
-lines := strings.Split(
-    strings.ReplaceAll(customTextEntry.Text, "\r", ""),
-    "\n",
-)
-
-if len(lines) > 5 {
-    lines = lines[:5]
-}
-
-for i, line := range lines {
-    line = strings.TrimSpace(line)
-    runes := []rune(line)
-
-    if len(runes) > 22 {
-        line = string(runes[:22])
+    if len(channelRunes) > 32 {
+        channel = string(channelRunes[:32])
     }
 
-    lines[i] = line
-}
+    lines := strings.Split(
+        strings.ReplaceAll(customTextEntry.Text, "\r", ""),
+        "\n",
+    )
 
+    if len(lines) > 5 {
+        lines = lines[:5]
+    }
+
+    for i, line := range lines {
+        line = strings.TrimSpace(line)
+        runes := []rune(line)
+
+        if len(runes) > 22 {
+            line = string(runes[:22])
+        }
+
+        lines[i] = line
+    }
+
+    // Update fields
     channelTextEntry.SetText(channel)
-	customTextEntry.SetText(strings.Join(lines, "\n"))
+    customTextEntry.SetText(strings.Join(lines, "\n"))
+
+    prefs := myApp.Preferences()
+    prefs.SetString("camera_channel", channel)
+
+    // Clear old custom lines
+    for i := 0; i < 5; i++ {
+        prefs.SetString(fmt.Sprintf("camera_custom_%d", i), "")
+    }
+
+    // Save new custom lines
+    for i, line := range lines {
+        prefs.SetString(
+            fmt.Sprintf("camera_custom_%d", i),
+            line,
+        )
+    }
+
+    cameraChannelText = channel
+    cameraCustomLines = lines
 })
 	btnSettingsBack := widget.NewButton("Back", func() {
 		showMenu()
