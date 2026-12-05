@@ -393,7 +393,22 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 		fileDialog.SetFilter(storage.NewExtensionFileFilter([]string{".txt"}))
 		fileDialog.Show()
 	})
-
+var fixCam *widget.Button
+fixCam = widget.NewButton("Да", func() {
+    if fixCam.Text == "Да" {
+        fixCam.SetText("Нет")
+    } else {
+        fixCam.SetText("Да")
+    }
+})
+	var textCam *widget.Button
+textCam = widget.NewButton("Да", func() {
+    if textCam.Text == "Да" {
+        textCam.SetText("Нет")
+    } else {
+        textCam.SetText("Да")
+    }
+})
 	var btnStartCloudScan *widget.Button
 	btnStartCloudScan = widget.NewButton("Запустить Скан", nil)
 	btnStartCloudScan.OnTapped = func() {
@@ -589,6 +604,8 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	cloudForm := widget.NewForm(
 		widget.NewFormItem("Воркеры (Сокеты):", cloudWorkersEntry),
 		widget.NewFormItem("Лимит RPS:", cloudRpsEntry),
+		widget.NewFormItem("Фикс каму?:", fixCam),
+		widget.NewFormItem("Кастомний текст?:", textCam),
 		widget.NewFormItem("Исходный файл:", btnChooseCloudFile),
 	)
 	crashContent := container.NewVBox(
