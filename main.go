@@ -14,10 +14,13 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"image"
 	"image/color"
+	"bytes"
+    "image/jpeg"
 	"io"
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -370,11 +373,77 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	crashLog := widget.NewMultiLineEntry()
 	crashLog.SetPlaceHolder("Логи сканирования облака...")
 	crashLog.Disable()
+snapshotGallery := container.NewGridWithColumns(2)
 
-	backToMenuBtn2 := widget.NewButton("Назад в меню", func() {
-		showMenu()
-	})
+snapshotScroll := container.NewVScroll(snapshotGallery)
+snapshotScroll.SetMinSize(fyne.NewSize(320, 300))
 
+snapshotCount := widget.NewLabel("Камер: 0")
+
+var snapshotMutex sync.Mutex
+var snapshotTotal int
+
+addCameraSnapshot := func(res P2PScanResult) {
+    if res.Snapshot == nil {
+        return
+    }
+
+    fyne.Do(func() {
+        snapshotMutex.Lock()
+        snapshotTotal++
+        count := snapshotTotal
+        snapshotMutex.Unlock()
+
+        cameraImage := canvas.NewImageFromImage(res.Snapshot)
+        cameraImage.FillMode = canvas.ImageFillContain
+        cameraImage.SetMinSize(fyne.NewSize(140, 110))
+
+        serialLabel := widget.NewLabel("Serial: " + res.Serial)
+        statusLabel := widget.NewLabel("Status: " + res.Status)
+        detailsLabel := widget.NewLabel(res.Details)
+        detailsLabel.Wrapping = fyne.TextWrapWord
+
+        // Открытие увеличенного снимка по нажатию
+        cameraImage.OnTapped = func() {
+            largeImage := canvas.NewImageFromImage(res.Snapshot)
+            largeImage.FillMode = canvas.ImageFillContain
+            largeImage.SetMinSize(fyne.NewSize(400, 300))
+
+            dialog.ShowCustom(
+                "Camera snapshot",
+                "Закрыть",
+                container.NewCenter(largeImage),
+                myWindow,
+            )
+        }
+
+        card := widget.NewCard(
+            "Camera "+strconv.Itoa(count),
+            "",
+            container.NewVBox(
+                cameraImage,
+                serialLabel,
+                statusLabel,
+                detailsLabel,
+            ),
+        )
+
+        snapshotGallery.Add(card)
+        snapshotCount.SetText(fmt.Sprintf("Камер: %d", count))
+        snapshotGallery.Refresh()
+    })
+}
+
+btnClearGallery := widget.NewButton("Очистить галерею", func() {
+    snapshotMutex.Lock()
+    snapshotTotal = 0
+    snapshotMutex.Unlock()
+
+    snapshotGallery.Objects = nil
+    snapshotGallery.Refresh()
+
+    snapshotCount.SetText("Камер: 0")
+})
 	var selectedCloudFile fyne.URIReadCloser
 
 	btnChooseCloudFile := widget.NewButton("Выбрать файл", func() {
@@ -511,6 +580,9 @@ textCam = widget.NewButton("Да", func() {
 					var currentIdx int64 = 0
 					for res := range moduleChan {
 						idx := atomic.AddInt64(&currentIdx, 1)
+						if res.Snapshot != nil {
+							addCameraSnapshot(res)
+						}
 						if res.Vulnerable {
 							vulnerableCount++
 							statusText := fmt.Sprintf("[%s] Serial: %s | %s", res.Status, res.Serial, res.Details)
@@ -609,13 +681,18 @@ textCam = widget.NewButton("Да", func() {
 		widget.NewFormItem("Исходный файл:", btnChooseCloudFile),
 	)
 	crashContent := container.NewVBox(
-		crashTitle,
-		cloudForm,
-		btnStartCloudScan,
-		crashStatus,
-		crashLog,
-		backToMenuBtn2,
-	)
+    crashTitle,
+    cloudForm,
+    btnStartCloudScan,
+    crashStatus,
+    widget.NewSeparator(),
+    snapshotCount,
+    btnClearGallery,
+    snapshotScroll,
+    widget.NewSeparator(),
+    crashLog,
+    backToMenuBtn2,
+)
 
 	textEditor := widget.NewMultiLineEntry()
 	textEditor.SetPlaceHolder("Введите или вставьте текст...")
