@@ -14,8 +14,6 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"image"
 	"image/color"
-	"bytes"
-    "image/jpeg"
 	"io"
 	"net"
 	"strconv"
@@ -404,29 +402,36 @@ addCameraSnapshot := func(res P2PScanResult) {
         detailsLabel.Wrapping = fyne.TextWrapWord
 
         // Открытие увеличенного снимка по нажатию
-        cameraImage.OnTapped = func() {
-            largeImage := canvas.NewImageFromImage(res.Snapshot)
-            largeImage.FillMode = canvas.ImageFillContain
-            largeImage.SetMinSize(fyne.NewSize(400, 300))
+        cameraButton := widget.NewButton("", func() {
+    largeImage := canvas.NewImageFromImage(res.Snapshot)
+    largeImage.FillMode = canvas.ImageFillContain
+    largeImage.SetMinSize(fyne.NewSize(400, 300))
 
-            dialog.ShowCustom(
-                "Camera snapshot",
-                "Закрыть",
-                container.NewCenter(largeImage),
-                myWindow,
-            )
-        }
+    dialog.ShowCustom(
+        "Camera snapshot",
+        "Закрыть",
+        container.NewCenter(largeImage),
+        myWindow,
+    )
+})
 
+cameraButton.SetIcon(nil)
+cameraButton.Importance = widget.LowImportance
+
+imageContainer := container.NewStack(
+    cameraImage,
+    cameraButton,
+)
         card := widget.NewCard(
-            "Camera "+strconv.Itoa(count),
-            "",
-            container.NewVBox(
-                cameraImage,
-                serialLabel,
-                statusLabel,
-                detailsLabel,
-            ),
-        )
+    "Camera "+strconv.Itoa(count),
+    "",
+    container.NewVBox(
+        imageContainer,
+        serialLabel,
+        statusLabel,
+        detailsLabel,
+    ),
+)
 
         snapshotGallery.Add(card)
         snapshotCount.SetText(fmt.Sprintf("Камер: %d", count))
@@ -680,6 +685,9 @@ textCam = widget.NewButton("Да", func() {
 		widget.NewFormItem("Кастомний текст?:", textCam),
 		widget.NewFormItem("Исходный файл:", btnChooseCloudFile),
 	)
+	backToMenuBtn2 := widget.NewButton("Назад в меню", func() {
+    showMenu()
+})
 	crashContent := container.NewVBox(
     crashTitle,
     cloudForm,
