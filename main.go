@@ -45,7 +45,7 @@ var (
 func main() {
 	myApp := app.New()
 	prefs := myApp.Preferences()
-cameraChannelText = prefs.StringWithFallback("camera_channel", "Oskoma")
+cameraChannelText = prefs.StringWithFallback("camera_channel", "DahuCrush")
 
 cameraCustomLines = nil
 for i := 0; i < 5; i++ {
@@ -350,7 +350,7 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 		widget.NewFormItem("Исходный файл с IP:", btnChooseIPFile),
 		widget.NewFormItem("Потоки (Threads):", threadsEntry),
 		widget.NewFormItem("Порт по умолчанию:", portEntry),
-		widget.NewFormItem("Фильтр префиксов:", filterEntry),
+		widget.NewFormItem("Фильтр моделей:", filterEntry),
 		widget.NewFormItem("Добавлять серийники?:", ruleEntry),
 	)
 
@@ -374,7 +374,7 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	cloudRpsEntry.SetPlaceHolder("RPS Лимит запросов в сек")
 
 	crashLog := widget.NewMultiLineEntry()
-	crashLog.SetPlaceHolder("Логи сканирования облака...")
+	crashLog.SetPlaceHolder("Логи")
 	crashLog.Disable()
 snapshotGallery := container.NewGridWithColumns(2)
 
@@ -871,19 +871,19 @@ snapCam = widget.NewButton("Да", func() {
 	})
 // Camera channel title
 channelTextEntry := widget.NewEntry()
-channelTextEntry.SetPlaceHolder("Channel name (max 32 characters)")
+channelTextEntry.SetPlaceHolder("Имя макс 32 символа")
 channelTextEntry.SetText(cameraChannelText)
 
 // Custom overlay text: one line per entry
 customTextEntry := widget.NewMultiLineEntry()
 customTextEntry.SetPlaceHolder(
-    "One line per entry\nMaximum 5 lines\nMaximum 22 characters per line",
+    "Макс 5 линий по 22 символа",
 )
 customTextEntry.SetText(strings.Join(cameraCustomLines, "\n"))
 customTextEntry.Wrapping = fyne.TextWrapWord
 
 
-btnSaveCameraText := widget.NewButton("Save Camera Text", func() {
+btnSaveCameraText := widget.NewButton("Сохранить Текст", func() {
     channel := strings.TrimSpace(channelTextEntry.Text)
     channelRunes := []rune(channel)
 
@@ -934,7 +934,7 @@ btnSaveCameraText := widget.NewButton("Save Camera Text", func() {
     cameraChannelText = channel
     cameraCustomLines = lines
 })
-	btnSettingsBack := widget.NewButton("Back", func() {
+	btnSettingsBack := widget.NewButton("Назад", func() {
 		showMenu()
 	})
 
@@ -949,9 +949,9 @@ btnSaveCameraText := widget.NewButton("Save Camera Text", func() {
 		container.NewGridWithColumns(3, grR, grG, grB),
 		btnApplyGradientRGB,
 		widget.NewSeparator(),
-		widget.NewLabel("Camera ChannelTitle"),
+		widget.NewLabel("Имя канала"),
 		channelTextEntry,
-		widget.NewLabel("Camera CustomTitle (up to 5 lines)"),
+		widget.NewLabel("Кастомний текст"),
 		customTextEntry,
 		btnSaveCameraText,
 		btnSettingsBack,
@@ -1055,13 +1055,13 @@ func getCameraType(serial string) string {
     serial = strings.ToUpper(strings.TrimSpace(serial))
 
     switch {
-    case strings.HasPrefix(serial, "PAZ"):
+    case strings.Contains(serial, "PAZ"):
         return "Регистратор"
 
-    case strings.HasPrefix(serial, "PAJ"):
+    case strings.Contains(serial, "PAJ"):
         return "Домофон"
 
-    case strings.HasPrefix(serial, "PAG"):
+    case strings.Contains(serial, "PAG"):
         return "Камера/ПВЗ"
 
     default:
