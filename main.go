@@ -401,7 +401,7 @@ addCameraSnapshot := func(res P2PScanResult) {
         cameraImage.FillMode = canvas.ImageFillContain
         cameraImage.SetMinSize(fyne.NewSize(140, 110))
 
-        serialLabel := widget.NewLabel("Serial: " + res.Serial)
+        serialLabel := widget.NewLabel("SN: " + res.Serial)
         statusLabel := widget.NewLabel("Status: " + res.Status)
         detailsLabel := widget.NewLabel(res.Details)
         detailsLabel.Wrapping = fyne.TextWrapWord
@@ -427,9 +427,11 @@ imageContainer := container.NewStack(
     cameraImage,
     cameraButton,
 )
-        card := widget.NewCard(
-    "Camera "+strconv.Itoa(count),
-    "",
+        deviceType := getCameraType(res.Serial)
+
+card := widget.NewCard(
+    deviceType+" "+strconv.Itoa(count),
+    res.Serial,
     container.NewVBox(
         imageContainer,
         serialLabel,
@@ -1049,6 +1051,23 @@ func saveSettings(a fyne.App) {
     prefs.SetBool("gradient_enabled", gradientEnabled)
 }
 
+func getCameraType(serial string) string {
+    serial = strings.ToUpper(strings.TrimSpace(serial))
+
+    switch {
+    case strings.HasPrefix(serial, "PAZ"):
+        return "Регистратор"
+
+    case strings.HasPrefix(serial, "PAJ"):
+        return "Домофон"
+
+    case strings.HasPrefix(serial, "PAG"):
+        return "Камера/ПВЗ"
+
+    default:
+        return "Камера?"
+    }
+}
 func appendLog(entry *widget.Entry, text string) {
 	fyne.Do(func() {
 		current := entry.Text
