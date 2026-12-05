@@ -28,9 +28,29 @@ var (
 	gradientEnabled             = true
 )
 
+var (
+    cameraChannelText = "Oskoma"
+    cameraCustomLines = []string{
+        "kitchen",
+        "this room good",
+    }
+)
+
 func main() {
 	myApp := app.New()
 	prefs := myApp.Preferences()
+cameraChannelText = prefs.StringWithFallback("camera_channel", "Oskoma")
+
+cameraCustomLines = nil
+for i := 0; i < 5; i++ {
+    line := prefs.StringWithFallback(
+        fmt.Sprintf("camera_custom_%d", i),
+        "",
+    )
+    if line != "" {
+        cameraCustomLines = append(cameraCustomLines, line)
+    }
+}
 	appBackground = color.NRGBA{
     R: uint8(prefs.IntWithFallback("bg_r", 20)),
     G: uint8(prefs.IntWithFallback("bg_g", 20)),
@@ -719,7 +739,79 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 		saveSettings(myApp)
 		refreshCurrentPage()
 	})
+// Camera channel title
+channelTextEntry := widget.NewEntry()
+channelTextEntry.SetPlaceHolder("Channel name (max 32 characters)")
+channelTextEntry.SetText(cameraChannelText)
 
+// Custom overlay text: one line per entry
+customTextEntry := widget.NewMultiLineEntry()
+customTextEntry.SetPlaceHolder(
+    "One line per entry\nMaximum 5 lines\nMaximum 22 characters per line",
+)
+customTextEntry.SetText(strings.Join(cameraCustomLines, "\n"))
+customTextEntry.Wrapping = fyne.TextWrapWord
+
+btnSaveCameraText := widget.NewButton("Save Camera Text", func() {
+    channel := strings.TrimSpace(channelTextEntry.Text)
+    lines := strings.Split(
+        strings.ReplaceAll(customTextEntry.Text, "\r", ""),
+        "\n",
+    )
+
+    if len([]rune(channel)) > 32 {
+        dialog.ShowInformation(
+            "Invalid channel",
+            "Channel title can contain maximum 32 characters.",
+            myWindow,
+        )
+        return
+    }
+
+    if len(lines) > 5 {
+        dialog.ShowInformation(
+            "Invalid custom text",
+            "Custom text supports maximum 5 lines.",
+            myWindow,
+        )
+        return
+    }
+
+    for i, line := range lines {
+        line = strings.TrimSpace(line)
+        if len([]rune(line)) > 22 {
+            dialog.ShowInformation(
+                "Invalid custom text",
+                fmt.Sprintf("Line %d exceeds 22 characters.", i+1),
+                myWindow,
+            )
+            return
+        }
+        lines[i] = line
+    }
+
+    cameraChannelText = channel
+    cameraCustomLines = nil
+
+    prefs.SetString("camera_channel", cameraChannelText)
+
+    for i := 0; i < 5; i++ {
+        value := ""
+        if i < len(lines) {
+            value = lines[i]
+            if value != "" {
+                cameraCustomLines = append(cameraCustomLines, value)
+            }
+        }
+        prefs.SetString(fmt.Sprintf("camera_custom_%d", i), value)
+    }
+
+    dialog.ShowInformation(
+        "Saved",
+        "Camera text settings saved.",
+        myWindow,
+    )
+})
 	btnSettingsBack := widget.NewButton("Back", func() {
 		showMenu()
 	})
@@ -734,6 +826,12 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 		widget.NewLabel("Градиент"),
 		container.NewGridWithColumns(3, grR, grG, grB),
 		btnApplyGradientRGB,
+		widget.NewSeparator(),
+		widget.NewLabel("Camera ChannelTitle"),
+		channelTextEntry,
+		widget.NewLabel("Camera CustomTitle (up to 5 lines)"),
+		customTextEntry,
+		btnSaveCameraText,
 		btnSettingsBack,
 	)
 
