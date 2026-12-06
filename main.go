@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"image"
+	"image/png"
 	"image/color"
 	"io"
 	"net"
@@ -391,33 +392,123 @@ addCameraSnapshot := func(res P2PScanResult) {
         return
     }
 
-    fyne.Do(func() {
-        snapshotMutex.Lock()
-        snapshotTotal++
-        count := snapshotTotal
-        snapshotMutex.Unlock()
+    
+fyne.Do(func() {
+    snapshotMutex.Lock()
+    snapshotTotal++
+    count := snapshotTotal
+    snapshotMutex.Unlock()
 
-        cameraImage := canvas.NewImageFromImage(res.Snapshot)
-        cameraImage.FillMode = canvas.ImageFillContain
-        cameraImage.SetMinSize(fyne.NewSize(140, 110))
+    cameraImage := canvas.NewImageFromImage(res.Snapshot)
+    cameraImage.FillMode = canvas.ImageFillContain
+    cameraImage.SetMinSize(fyne.NewSize(140, 110))
 
-        serialLabel := widget.NewLabel("SN: " + res.Serial)
-        statusLabel := widget.NewLabel("Status: " + res.Status)
-        detailsLabel := widget.NewLabel(res.Details)
-        detailsLabel.Wrapping = fyne.TextWrapWord
+    serialLabel := widget.NewLabel("SN: " + res.Serial)
+    statusLabel := widget.NewLabel("Status: " + res.Status)
+    detailsLabel := widget.NewLabel(res.Details)
+    detailsLabel.Wrapping = fyne.TextWrapWord
 
-        // Открытие увеличенного снимка по нажатию
-        cameraButton := widget.NewButton("", func() {
-    largeImage := canvas.NewImageFromImage(res.Snapshot)
-    largeImage.FillMode = canvas.ImageFillContain
-    largeImage.SetMinSize(fyne.NewSize(400, 300))
+    // Копирование серийного номера
+    copySN := func() {
+        myWindow.Clipboard().SetContent(res.Serial)
+        appendLog(crashLog, "SN скопирован: "+res.Serial)
+    }
 
-    dialog.ShowCustom(
-        "Camera snapshot",
-        "Закрыть",
-        container.NewCenter(largeImage),
-        myWindow,
+    // Сохранение снимка
+    savePhoto := func() {
+        saveDialog := dialog.NewFileSave(
+            func(file fyne.URIWriteCloser, err error) {
+                if err != nil {
+                    dialog.ShowError(err, myWindow)
+                    return
+                }
+
+                if file == nil {
+                    return
+                }
+
+                encodeErr := png.Encode(file, res.Snapshot)
+                closeErr := file.Close()
+
+                if encodeErr != nil {
+                    dialog.ShowError(encodeErr, myWindow)
+                    return
+                }
+
+                if closeErr != nil {
+                    dialog.ShowError(closeErr, myWindow)
+                    return
+                }
+
+                appendLog(crashLog, "Фото сохранено: "+res.Serial)
+            },
+            myWindow,
+        )
+
+        saveDialog.SetFileName(res.Serial + ".png")
+        saveDialog.Show()
+    }
+
+    // Увеличенное изображение
+    cameraButton := widget.NewButton("Открыть фото", func() {
+        largeImage := canvas.NewImageFromImage(res.Snapshot)
+        largeImage.FillMode = canvas.ImageFillContain
+        largeImage.SetMinSize(fyne.NewSize(400, 300))
+
+        // Кнопки в увеличенном окне
+        copyButton := widget.NewButton("Копировать SN", copySN)
+        saveButton := widget.NewButton("Сохранить фото", savePhoto)
+
+        actions := container.NewGridWithColumns(
+            2,
+            copyButton,
+            saveButton,
+        )
+
+        content := container.NewVBox(
+            container.NewCenter(largeImage),
+            widget.NewSeparator(),
+            widget.NewLabel("SN: "+res.Serial),
+            widget.NewLabel("Status: "+res.Status),
+            actions,
+        )
+
+        dialog.ShowCustom(
+            "Camera snapshot",
+            "Закрыть",
+            content,
+            myWindow,
+        )
+    })
+
+    // Кнопки непосредственно в карточке
+    copyButton := widget.NewButton("Копировать SN", copySN)
+    saveButton := widget.NewButton("Сохранить фото", savePhoto)
+
+    actionButtons := container.NewGridWithColumns(
+        2,
+        copyButton,
+        saveButton,
     )
+
+    deviceType := getCameraType(res.Serial)
+
+    card := widget.NewCard(
+        deviceType+" "+strconv.Itoa(count),
+        res.Serial,
+        container.NewVBox(
+            cameraImage,
+            serialLabel,
+            statusLabel,
+            detailsLabel,
+            actionButtons,
+            cameraButton,
+        ),
+    )
+
+    snapshotGallery.Add(card)
+    snapshotCount.SetText(fmt.Sprintf("Камер: %d", count))
+    snapshotGallery.Refresh()
 })
 
 cameraButton.SetIcon(nil)
