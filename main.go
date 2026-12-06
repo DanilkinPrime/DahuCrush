@@ -403,9 +403,7 @@ func main() {
 			cameraImage.SetMinSize(fyne.NewSize(140, 110))
 
 			serialLabel := widget.NewLabel("SN: " + res.Serial)
-			statusLabel := widget.NewLabel("Status: " + res.Status)
-			detailsLabel := widget.NewLabel(res.Details)
-			detailsLabel.Wrapping = fyne.TextWrapWord
+			statusLabel := widget.NewLabel("Инфо: " + res.Details)
 
 			// Копирование серийного номера
 			copySN := func() {
@@ -468,7 +466,7 @@ func main() {
 					container.NewCenter(largeImage),
 					widget.NewSeparator(),
 					widget.NewLabel("SN: "+res.Serial),
-					widget.NewLabel("Status: "+res.Status),
+					widget.NewLabel("Инфо: " + res.Details),
 					actions,
 				)
 
@@ -493,13 +491,12 @@ func main() {
 			deviceType := getCameraType(res.Serial)
 
 			card := widget.NewCard(
-				deviceType+" "+strconv.Itoa(count),
+				deviceType,
 				res.Serial,
 				container.NewVBox(
 					cameraImage,
 					serialLabel,
 					statusLabel,
-					detailsLabel,
 					actionButtons,
 					cameraButton,
 				),
