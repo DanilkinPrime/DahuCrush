@@ -13,7 +13,6 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"image"
-	"image/png"
 	"image/color"
 	"io"
 	"net"
@@ -25,8 +24,8 @@ import (
 )
 
 type CameraTextConfig struct {
-    Channel string
-    Lines   []string
+	Channel string
+	Lines   []string
 }
 
 var (
@@ -36,43 +35,43 @@ var (
 )
 
 var (
-    cameraChannelText = "Oskoma"
-    cameraCustomLines = []string{
-        "kitchen",
-        "this room good",
-    }
+	cameraChannelText = "Oskoma"
+	cameraCustomLines = []string{
+		"kitchen",
+		"this room good",
+	}
 )
 
 func main() {
 	myApp := app.New()
 	prefs := myApp.Preferences()
-cameraChannelText = prefs.StringWithFallback("camera_channel", "DahuCrush")
+	cameraChannelText = prefs.StringWithFallback("camera_channel", "DahuCrush")
 
-cameraCustomLines = nil
-for i := 0; i < 5; i++ {
-    line := prefs.StringWithFallback(
-        fmt.Sprintf("camera_custom_%d", i),
-        "",
-    )
-    if line != "" {
-        cameraCustomLines = append(cameraCustomLines, line)
-    }
-}
+	cameraCustomLines = nil
+	for i := 0; i < 5; i++ {
+		line := prefs.StringWithFallback(
+			fmt.Sprintf("camera_custom_%d", i),
+			"",
+		)
+		if line != "" {
+			cameraCustomLines = append(cameraCustomLines, line)
+		}
+	}
 	appBackground = color.NRGBA{
-    R: uint8(prefs.IntWithFallback("bg_r", 20)),
-    G: uint8(prefs.IntWithFallback("bg_g", 20)),
-    B: uint8(prefs.IntWithFallback("bg_b", 25)),
-    A: 255,
-}
+		R: uint8(prefs.IntWithFallback("bg_r", 20)),
+		G: uint8(prefs.IntWithFallback("bg_g", 20)),
+		B: uint8(prefs.IntWithFallback("bg_b", 25)),
+		A: 255,
+	}
 
-gradientColor = color.NRGBA{
-    R: uint8(prefs.IntWithFallback("gr_r", 35)),
-    G: uint8(prefs.IntWithFallback("gr_g", 75)),
-    B: uint8(prefs.IntWithFallback("gr_b", 125)),
-    A: 255,
-}
+	gradientColor = color.NRGBA{
+		R: uint8(prefs.IntWithFallback("gr_r", 35)),
+		G: uint8(prefs.IntWithFallback("gr_g", 75)),
+		B: uint8(prefs.IntWithFallback("gr_b", 125)),
+		A: 255,
+	}
 
-gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
+	gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	myApp.Settings().SetTheme(theme.DarkTheme())
 	myWindow := myApp.NewWindow("Android IronScan GUI")
 
@@ -377,176 +376,151 @@ gradientEnabled = prefs.BoolWithFallback("gradient_enabled", true)
 	crashLog := widget.NewMultiLineEntry()
 	crashLog.SetPlaceHolder("Логи")
 	crashLog.Disable()
-snapshotGallery := container.NewGridWithColumns(2)
+	snapshotGallery := container.NewGridWithColumns(2)
 
-snapshotScroll := container.NewVScroll(snapshotGallery)
-snapshotScroll.SetMinSize(fyne.NewSize(320, 300))
+	snapshotScroll := container.NewVScroll(snapshotGallery)
+	snapshotScroll.SetMinSize(fyne.NewSize(320, 300))
 
-snapshotCount := widget.NewLabel("Камер: 0")
+	snapshotCount := widget.NewLabel("Камер: 0")
 
-var snapshotMutex sync.Mutex
-var snapshotTotal int
+	var snapshotMutex sync.Mutex
+	var snapshotTotal int
 
-addCameraSnapshot := func(res P2PScanResult) {
-    if res.Snapshot == nil {
-        return
-    }
+	addCameraSnapshot := func(res P2PScanResult) {
+		if res.Snapshot == nil {
+			return
+		}
 
-    
-fyne.Do(func() {
-    snapshotMutex.Lock()
-    snapshotTotal++
-    count := snapshotTotal
-    snapshotMutex.Unlock()
+		fyne.Do(func() {
+			snapshotMutex.Lock()
+			snapshotTotal++
+			count := snapshotTotal
+			snapshotMutex.Unlock()
 
-    cameraImage := canvas.NewImageFromImage(res.Snapshot)
-    cameraImage.FillMode = canvas.ImageFillContain
-    cameraImage.SetMinSize(fyne.NewSize(140, 110))
+			cameraImage := canvas.NewImageFromImage(res.Snapshot)
+			cameraImage.FillMode = canvas.ImageFillContain
+			cameraImage.SetMinSize(fyne.NewSize(140, 110))
 
-    serialLabel := widget.NewLabel("SN: " + res.Serial)
-    statusLabel := widget.NewLabel("Status: " + res.Status)
-    detailsLabel := widget.NewLabel(res.Details)
-    detailsLabel.Wrapping = fyne.TextWrapWord
+			serialLabel := widget.NewLabel("SN: " + res.Serial)
+			statusLabel := widget.NewLabel("Status: " + res.Status)
+			detailsLabel := widget.NewLabel(res.Details)
+			detailsLabel.Wrapping = fyne.TextWrapWord
 
-    // Копирование серийного номера
-    copySN := func() {
-        myWindow.Clipboard().SetContent(res.Serial)
-        appendLog(crashLog, "SN скопирован: "+res.Serial)
-    }
+			// Копирование серийного номера
+			copySN := func() {
+				myWindow.Clipboard().SetContent(res.Serial)
+				appendLog(crashLog, "SN скопирован: "+res.Serial)
+			}
 
-    // Сохранение снимка
-    savePhoto := func() {
-        saveDialog := dialog.NewFileSave(
-            func(file fyne.URIWriteCloser, err error) {
-                if err != nil {
-                    dialog.ShowError(err, myWindow)
-                    return
-                }
+			// Сохранение снимка
+			savePhoto := func() {
+				saveDialog := dialog.NewFileSave(
+					func(file fyne.URIWriteCloser, err error) {
+						if err != nil {
+							dialog.ShowError(err, myWindow)
+							return
+						}
 
-                if file == nil {
-                    return
-                }
+						if file == nil {
+							return
+						}
 
-                encodeErr := png.Encode(file, res.Snapshot)
-                closeErr := file.Close()
+						encodeErr := png.Encode(file, res.Snapshot)
+						closeErr := file.Close()
 
-                if encodeErr != nil {
-                    dialog.ShowError(encodeErr, myWindow)
-                    return
-                }
+						if encodeErr != nil {
+							dialog.ShowError(encodeErr, myWindow)
+							return
+						}
 
-                if closeErr != nil {
-                    dialog.ShowError(closeErr, myWindow)
-                    return
-                }
+						if closeErr != nil {
+							dialog.ShowError(closeErr, myWindow)
+							return
+						}
 
-                appendLog(crashLog, "Фото сохранено: "+res.Serial)
-            },
-            myWindow,
-        )
+						appendLog(crashLog, "Фото сохранено: "+res.Serial)
+					},
+					myWindow,
+				)
 
-        saveDialog.SetFileName(res.Serial + ".png")
-        saveDialog.Show()
-    }
+				saveDialog.SetFileName(res.Serial + ".png")
+				saveDialog.Show()
+			}
 
-    // Увеличенное изображение
-    cameraButton := widget.NewButton("Открыть фото", func() {
-        largeImage := canvas.NewImageFromImage(res.Snapshot)
-        largeImage.FillMode = canvas.ImageFillContain
-        largeImage.SetMinSize(fyne.NewSize(400, 300))
+			// Увеличенное изображение
+			cameraButton := widget.NewButton("Открыть фото", func() {
+				largeImage := canvas.NewImageFromImage(res.Snapshot)
+				largeImage.FillMode = canvas.ImageFillContain
+				largeImage.SetMinSize(fyne.NewSize(400, 300))
 
-        // Кнопки в увеличенном окне
-        copyButton := widget.NewButton("Копировать SN", copySN)
-        saveButton := widget.NewButton("Сохранить фото", savePhoto)
+				// Кнопки в увеличенном окне
+				copyButton := widget.NewButton("Копировать SN", copySN)
+				saveButton := widget.NewButton("Сохранить фото", savePhoto)
 
-        actions := container.NewGridWithColumns(
-            2,
-            copyButton,
-            saveButton,
-        )
+				actions := container.NewGridWithColumns(
+					2,
+					copyButton,
+					saveButton,
+				)
 
-        content := container.NewVBox(
-            container.NewCenter(largeImage),
-            widget.NewSeparator(),
-            widget.NewLabel("SN: "+res.Serial),
-            widget.NewLabel("Status: "+res.Status),
-            actions,
-        )
+				content := container.NewVBox(
+					container.NewCenter(largeImage),
+					widget.NewSeparator(),
+					widget.NewLabel("SN: "+res.Serial),
+					widget.NewLabel("Status: "+res.Status),
+					actions,
+				)
 
-        dialog.ShowCustom(
-            "Camera snapshot",
-            "Закрыть",
-            content,
-            myWindow,
-        )
-    })
+				dialog.ShowCustom(
+					"Camera snapshot",
+					"Закрыть",
+					content,
+					myWindow,
+				)
+			})
 
-    // Кнопки непосредственно в карточке
-    copyButton := widget.NewButton("Копировать SN", copySN)
-    saveButton := widget.NewButton("Сохранить фото", savePhoto)
+			// Кнопки непосредственно в карточке
+			copyButton := widget.NewButton("Копировать SN", copySN)
+			saveButton := widget.NewButton("Сохранить фото", savePhoto)
 
-    actionButtons := container.NewGridWithColumns(
-        2,
-        copyButton,
-        saveButton,
-    )
+			actionButtons := container.NewGridWithColumns(
+				2,
+				copyButton,
+				saveButton,
+			)
 
-    deviceType := getCameraType(res.Serial)
+			deviceType := getCameraType(res.Serial)
 
-    card := widget.NewCard(
-        deviceType+" "+strconv.Itoa(count),
-        res.Serial,
-        container.NewVBox(
-            cameraImage,
-            serialLabel,
-            statusLabel,
-            detailsLabel,
-            actionButtons,
-            cameraButton,
-        ),
-    )
+			card := widget.NewCard(
+				deviceType+" "+strconv.Itoa(count),
+				res.Serial,
+				container.NewVBox(
+					cameraImage,
+					serialLabel,
+					statusLabel,
+					detailsLabel,
+					actionButtons,
+					cameraButton,
+				),
+			)
 
-    snapshotGallery.Add(card)
-    snapshotCount.SetText(fmt.Sprintf("Камер: %d", count))
-    snapshotGallery.Refresh()
-})
+			snapshotGallery.Add(card)
+			snapshotCount.SetText(fmt.Sprintf("Камер: %d", count))
+			snapshotGallery.Refresh()
+		})
 
-cameraButton.SetIcon(nil)
-cameraButton.Importance = widget.LowImportance
+	}
 
-imageContainer := container.NewStack(
-    cameraImage,
-    cameraButton,
-)
-        deviceType := getCameraType(res.Serial)
+	btnClearGallery := widget.NewButton("Очистить галерею", func() {
+		snapshotMutex.Lock()
+		snapshotTotal = 0
+		snapshotMutex.Unlock()
 
-card := widget.NewCard(
-    deviceType+" "+strconv.Itoa(count),
-    res.Serial,
-    container.NewVBox(
-        imageContainer,
-        serialLabel,
-        statusLabel,
-        detailsLabel,
-    ),
-)
+		snapshotGallery.Objects = nil
+		snapshotGallery.Refresh()
 
-        snapshotGallery.Add(card)
-        snapshotCount.SetText(fmt.Sprintf("Камер: %d", count))
-        snapshotGallery.Refresh()
-    })
-}
-
-btnClearGallery := widget.NewButton("Очистить галерею", func() {
-    snapshotMutex.Lock()
-    snapshotTotal = 0
-    snapshotMutex.Unlock()
-
-    snapshotGallery.Objects = nil
-    snapshotGallery.Refresh()
-
-    snapshotCount.SetText("Камер: 0")
-})
+		snapshotCount.SetText("Камер: 0")
+	})
 	var selectedCloudFile fyne.URIReadCloser
 
 	btnChooseCloudFile := widget.NewButton("Выбрать файл", func() {
@@ -565,30 +539,30 @@ btnClearGallery := widget.NewButton("Очистить галерею", func() {
 		fileDialog.SetFilter(storage.NewExtensionFileFilter([]string{".txt"}))
 		fileDialog.Show()
 	})
-var fixCam *widget.Button
-fixCam = widget.NewButton("Да", func() {
-    if fixCam.Text == "Да" {
-        fixCam.SetText("Нет")
-    } else {
-        fixCam.SetText("Да")
-    }
-})
+	var fixCam *widget.Button
+	fixCam = widget.NewButton("Да", func() {
+		if fixCam.Text == "Да" {
+			fixCam.SetText("Нет")
+		} else {
+			fixCam.SetText("Да")
+		}
+	})
 	var textCam *widget.Button
-textCam = widget.NewButton("Да", func() {
-    if textCam.Text == "Да" {
-        textCam.SetText("Нет")
-    } else {
-        textCam.SetText("Да")
-    }
-})
+	textCam = widget.NewButton("Да", func() {
+		if textCam.Text == "Да" {
+			textCam.SetText("Нет")
+		} else {
+			textCam.SetText("Да")
+		}
+	})
 	var snapCam *widget.Button
-snapCam = widget.NewButton("Да", func() {
-    if snapCam.Text == "Да" {
-        snapCam.SetText("Нет")
-    } else {
-        snapCam.SetText("Да")
-    }
-})
+	snapCam = widget.NewButton("Да", func() {
+		if snapCam.Text == "Да" {
+			snapCam.SetText("Нет")
+		} else {
+			snapCam.SetText("Да")
+		}
+	})
 	var btnStartCloudScan *widget.Button
 	btnStartCloudScan = widget.NewButton("Запустить Скан", nil)
 	btnStartCloudScan.OnTapped = func() {
@@ -649,8 +623,8 @@ snapCam = widget.NewButton("Да", func() {
 		isFileWithSerials := len(sampleSerial) >= 13
 		if isFileWithSerials {
 			getSnapshots := snapCam.Text == "Да"
-            isFixCam := fixCam.Text == "Да"
-            isTextCam := textCam.Text == "Да"
+			isFixCam := fixCam.Text == "Да"
+			isTextCam := textCam.Text == "Да"
 			defaultP2PFile := fmt.Sprintf("crushed.txt")
 			saveP2PDialog := dialog.NewFileSave(func(outFile fyne.URIWriteCloser, err error) {
 				if err != nil {
@@ -800,27 +774,27 @@ snapCam = widget.NewButton("Да", func() {
 		widget.NewFormItem("Исходный файл:", btnChooseCloudFile),
 	)
 	backToMenuBtn2 := widget.NewButton("Назад в меню", func() {
-    showMenu()
-})
+		showMenu()
+	})
 	crashContent := container.NewBorder(
-    container.NewVBox(
-        crashTitle,
-        cloudForm,
-        btnStartCloudScan,
-        crashStatus,
-        widget.NewSeparator(),
-        crashLog,
-        backToMenuBtn2,
-    ),
-    container.NewVBox(
-        widget.NewSeparator(),
-        snapshotCount,
-        btnClearGallery,
-    ),
-    nil,
-    nil,
-    snapshotScroll,
-)
+		container.NewVBox(
+			crashTitle,
+			cloudForm,
+			btnStartCloudScan,
+			crashStatus,
+			widget.NewSeparator(),
+			crashLog,
+			backToMenuBtn2,
+		),
+		container.NewVBox(
+			widget.NewSeparator(),
+			snapshotCount,
+			btnClearGallery,
+		),
+		nil,
+		nil,
+		snapshotScroll,
+	)
 	textEditor := widget.NewMultiLineEntry()
 	textEditor.SetPlaceHolder("Введите или вставьте текст...")
 	textEditor.Wrapping = fyne.TextWrapWord
@@ -878,14 +852,14 @@ snapCam = widget.NewButton("Да", func() {
 	backToMenuBtn3 := widget.NewButton("Назад в меню", func() {
 		showMenu()
 	})
-	
+
 	bottomButtons := container.NewGridWithColumns(3, backToMenuBtn3, btnImportText, btnDownloadText)
 
 	editorContent := container.NewBorder(
-		nil,                                
+		nil,
 		container.NewPadded(bottomButtons),
-		nil,                                
-		nil,                                
+		nil,
+		nil,
 		container.NewPadded(textEditor),
 	)
 
@@ -919,17 +893,17 @@ snapCam = widget.NewButton("Да", func() {
 		}
 	}
 
-	readRGB := func(rEntry, gEntry, bEntry *widget.Entry) (color.Color) {
+	readRGB := func(rEntry, gEntry, bEntry *widget.Entry) color.Color {
 		values := []int{}
 		for _, entry := range []*widget.Entry{rEntry, gEntry, bEntry} {
 			v, err := strconv.Atoi(strings.TrimSpace(entry.Text))
 			if err != nil || v < 0 || v > 255 {
 				return color.NRGBA{
-			R: uint8(50),
-			G: uint8(50),
-			B: uint8(50),
-			A: 255,
-		}
+					R: uint8(50),
+					G: uint8(50),
+					B: uint8(50),
+					A: 255,
+				}
 			}
 			values = append(values, v)
 		}
@@ -960,71 +934,70 @@ snapCam = widget.NewButton("Да", func() {
 		saveSettings(myApp)
 		refreshCurrentPage()
 	})
-// Camera channel title
-channelTextEntry := widget.NewEntry()
-channelTextEntry.SetPlaceHolder("Имя макс 32 символа")
-channelTextEntry.SetText(cameraChannelText)
+	// Camera channel title
+	channelTextEntry := widget.NewEntry()
+	channelTextEntry.SetPlaceHolder("Имя макс 32 символа")
+	channelTextEntry.SetText(cameraChannelText)
 
-// Custom overlay text: one line per entry
-customTextEntry := widget.NewMultiLineEntry()
-customTextEntry.SetPlaceHolder(
-    "Макс 5 линий по 22 символа",
-)
-customTextEntry.SetText(strings.Join(cameraCustomLines, "\n"))
-customTextEntry.Wrapping = fyne.TextWrapWord
+	// Custom overlay text: one line per entry
+	customTextEntry := widget.NewMultiLineEntry()
+	customTextEntry.SetPlaceHolder(
+		"Макс 5 линий по 22 символа",
+	)
+	customTextEntry.SetText(strings.Join(cameraCustomLines, "\n"))
+	customTextEntry.Wrapping = fyne.TextWrapWord
 
+	btnSaveCameraText := widget.NewButton("Сохранить Текст", func() {
+		channel := strings.TrimSpace(channelTextEntry.Text)
+		channelRunes := []rune(channel)
 
-btnSaveCameraText := widget.NewButton("Сохранить Текст", func() {
-    channel := strings.TrimSpace(channelTextEntry.Text)
-    channelRunes := []rune(channel)
+		if len(channelRunes) > 32 {
+			channel = string(channelRunes[:32])
+		}
 
-    if len(channelRunes) > 32 {
-        channel = string(channelRunes[:32])
-    }
+		lines := strings.Split(
+			strings.ReplaceAll(customTextEntry.Text, "\r", ""),
+			"\n",
+		)
 
-    lines := strings.Split(
-        strings.ReplaceAll(customTextEntry.Text, "\r", ""),
-        "\n",
-    )
+		if len(lines) > 5 {
+			lines = lines[:5]
+		}
 
-    if len(lines) > 5 {
-        lines = lines[:5]
-    }
+		for i, line := range lines {
+			line = strings.TrimSpace(line)
+			runes := []rune(line)
 
-    for i, line := range lines {
-        line = strings.TrimSpace(line)
-        runes := []rune(line)
+			if len(runes) > 22 {
+				line = string(runes[:22])
+			}
 
-        if len(runes) > 22 {
-            line = string(runes[:22])
-        }
+			lines[i] = line
+		}
 
-        lines[i] = line
-    }
+		// Update fields
+		channelTextEntry.SetText(channel)
+		customTextEntry.SetText(strings.Join(lines, "\n"))
 
-    // Update fields
-    channelTextEntry.SetText(channel)
-    customTextEntry.SetText(strings.Join(lines, "\n"))
+		prefs := myApp.Preferences()
+		prefs.SetString("camera_channel", channel)
 
-    prefs := myApp.Preferences()
-    prefs.SetString("camera_channel", channel)
+		// Clear old custom lines
+		for i := 0; i < 5; i++ {
+			prefs.SetString(fmt.Sprintf("camera_custom_%d", i), "")
+		}
 
-    // Clear old custom lines
-    for i := 0; i < 5; i++ {
-        prefs.SetString(fmt.Sprintf("camera_custom_%d", i), "")
-    }
+		// Save new custom lines
+		for i, line := range lines {
+			prefs.SetString(
+				fmt.Sprintf("camera_custom_%d", i),
+				line,
+			)
+		}
 
-    // Save new custom lines
-    for i, line := range lines {
-        prefs.SetString(
-            fmt.Sprintf("camera_custom_%d", i),
-            line,
-        )
-    }
-
-    cameraChannelText = channel
-    cameraCustomLines = lines
-})
+		cameraChannelText = channel
+		cameraCustomLines = lines
+	})
 	btnSettingsBack := widget.NewButton("Назад", func() {
 		showMenu()
 	})
@@ -1109,7 +1082,7 @@ func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
 			a := uint8(float64(start.A)*(1-t) + float64(end.A)*t)
 			c := color.NRGBA{R: r, G: g, B: b, A: a}
 			img.Set(0, y, c)
-            img.Set(1, y, c)
+			img.Set(1, y, c)
 		}
 
 		gradientImage := canvas.NewImageFromImage(img)
@@ -1126,38 +1099,38 @@ func withGradientBg(content fyne.CanvasObject) fyne.CanvasObject {
 }
 
 func saveSettings(a fyne.App) {
-    prefs := a.Preferences()
+	prefs := a.Preferences()
 
-    bg := color.NRGBAModel.Convert(appBackground).(color.NRGBA)
-    gr := color.NRGBAModel.Convert(gradientColor).(color.NRGBA)
+	bg := color.NRGBAModel.Convert(appBackground).(color.NRGBA)
+	gr := color.NRGBAModel.Convert(gradientColor).(color.NRGBA)
 
-    prefs.SetInt("bg_r", int(bg.R))
-    prefs.SetInt("bg_g", int(bg.G))
-    prefs.SetInt("bg_b", int(bg.B))
+	prefs.SetInt("bg_r", int(bg.R))
+	prefs.SetInt("bg_g", int(bg.G))
+	prefs.SetInt("bg_b", int(bg.B))
 
-    prefs.SetInt("gr_r", int(gr.R))
-    prefs.SetInt("gr_g", int(gr.G))
-    prefs.SetInt("gr_b", int(gr.B))
+	prefs.SetInt("gr_r", int(gr.R))
+	prefs.SetInt("gr_g", int(gr.G))
+	prefs.SetInt("gr_b", int(gr.B))
 
-    prefs.SetBool("gradient_enabled", gradientEnabled)
+	prefs.SetBool("gradient_enabled", gradientEnabled)
 }
 
 func getCameraType(serial string) string {
-    serial = strings.ToUpper(strings.TrimSpace(serial))
+	serial = strings.ToUpper(strings.TrimSpace(serial))
 
-    switch {
-    case strings.Contains(serial, "PAZ"):
-        return "Регистратор"
+	switch {
+	case strings.Contains(serial, "PAZ"):
+		return "Регистратор"
 
-    case strings.Contains(serial, "PAJ"):
-        return "Домофон"
+	case strings.Contains(serial, "PAJ"):
+		return "Домофон"
 
-    case strings.Contains(serial, "PAG"):
-        return "Камера/ПВЗ"
+	case strings.Contains(serial, "PAG"):
+		return "Камера/ПВЗ"
 
-    default:
-        return "Камера?"
-    }
+	default:
+		return "Камера?"
+	}
 }
 func appendLog(entry *widget.Entry, text string) {
 	fyne.Do(func() {
