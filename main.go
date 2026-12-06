@@ -449,14 +449,14 @@ func main() {
 			}
 
 			// Увеличенное изображение
-			cameraButton := widget.NewButton("Открыть фото", func() {
+			cameraButton := widget.NewButton("Просмотр", func() {
 				largeImage := canvas.NewImageFromImage(res.Snapshot)
 				largeImage.FillMode = canvas.ImageFillContain
 				largeImage.SetMinSize(fyne.NewSize(400, 300))
 
 				// Кнопки в увеличенном окне
 				copyButton := widget.NewButton("Копировать SN", copySN)
-				saveButton := widget.NewButton("Сохранить фото", savePhoto)
+				saveButton := widget.NewButton("Сохранить снап", savePhoto)
 
 				actions := container.NewGridWithColumns(
 					2,
@@ -473,7 +473,7 @@ func main() {
 				)
 
 				dialog.ShowCustom(
-					"Camera snapshot",
+					"Снап камери",
 					"Закрыть",
 					content,
 					myWindow,
@@ -482,7 +482,7 @@ func main() {
 
 			// Кнопки непосредственно в карточке
 			copyButton := widget.NewButton("Копировать SN", copySN)
-			saveButton := widget.NewButton("Сохранить фото", savePhoto)
+			saveButton := widget.NewButton("Сохранить снап", savePhoto)
 
 			actionButtons := container.NewGridWithColumns(
 				2,
@@ -506,13 +506,13 @@ func main() {
 			)
 
 			snapshotGallery.Add(card)
-			snapshotCount.SetText(fmt.Sprintf("Камер: %d", count))
+			snapshotCount.SetText(fmt.Sprintf("Спапов: %d", count))
 			snapshotGallery.Refresh()
 		})
 
 	}
 
-	btnClearGallery := widget.NewButton("Очистить галерею", func() {
+	btnClearGallery := widget.NewButton("Очистить снапы", func() {
 		snapshotMutex.Lock()
 		snapshotTotal = 0
 		snapshotMutex.Unlock()
